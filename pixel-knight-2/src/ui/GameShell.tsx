@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { GameEngine } from "@/game/GameEngine";
 import { useGameStore } from "@/store/useGameStore";
 import { EngineContext } from "@/ui/EngineContext";
+import { sfx } from "@/engine/Audio";
 import { VIEW_W, VIEW_H } from "@/data/config";
 import { HUD } from "@/ui/HUD";
 import { TitleScreen } from "@/ui/TitleScreen";
@@ -14,6 +15,7 @@ import { ResultScreen } from "@/ui/ResultScreen";
 import { Sanctuary } from "@/ui/Sanctuary";
 import { Codex } from "@/ui/Codex";
 import { TransitionIntro } from "@/ui/TransitionIntro";
+import { PauseOverlay } from "@/ui/PauseOverlay";
 
 export function GameShell() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -25,7 +27,15 @@ export function GameShell() {
     const eng = new GameEngine(canvasRef.current);
     eng.start();
     setEngine(eng);
-    return () => eng.destroy();
+    // 浏览器自动播放策略：首次用户交互后初始化音频上下文
+    const initAudio = () => sfx.init();
+    window.addEventListener("pointerdown", initAudio, { once: true });
+    window.addEventListener("keydown", initAudio, { once: true });
+    return () => {
+      eng.destroy();
+      window.removeEventListener("pointerdown", initAudio);
+      window.removeEventListener("keydown", initAudio);
+    };
   }, []);
 
   return (
@@ -52,7 +62,8 @@ export function GameShell() {
                 {(phase === "runIntro" || phase === "bossIntro" || phase === "roomIntro") && (
                   <TransitionIntro isBoss={phase === "bossIntro"} />
                 )}
-                {phase === "playing" && <HUD />}
+                {(phase === "playing" || phase === "paused") && <HUD />}
+                {phase === "paused" && <PauseOverlay />}
                 {phase === "altar" && <Altar />}
                 {phase === "shop" && <Shop />}
                 {(phase === "death" || phase === "victory" || phase === "bossDefeated") && (

@@ -1,6 +1,7 @@
 // 铁匠铺：花费圣痕晶购买装备（含随机词缀插槽）
 import { useGameStore } from "@/store/useGameStore";
 import { useEngine } from "@/ui/EngineContext";
+import { useKeyActions } from "@/ui/useKeyActions";
 import { RARITY_COLOR, RARITY_NAME } from "@/data/config";
 import type { EquipDef, StatKey } from "@/data/types";
 
@@ -52,6 +53,16 @@ export function Shop() {
   const items = useGameStore((s) => s.shopItems);
   const shards = useGameStore((s) => s.shards);
 
+  useKeyActions({
+    Digit1: () => items[0] && engine.buyEquipment(0),
+    Digit2: () => items[1] && engine.buyEquipment(1),
+    Digit3: () => items[2] && engine.buyEquipment(2),
+    Digit4: () => items[3] && engine.buyEquipment(3),
+    Digit5: () => engine.leaveShop(),
+    KeyQ: () => engine.leaveShop(),
+    Escape: () => engine.leaveShop(),
+  }, [items, shards]);
+
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-abyss-950/85 backdrop-blur-[3px] animate-in">
       <div className="flex flex-col items-center gap-1 mb-6">
@@ -75,6 +86,9 @@ export function Shop() {
       >
         推 门 而 去
       </button>
+      <p className="font-term text-[9px] text-moon/30 mt-3 tracking-widest">
+        按数字键 1 - 4 购买 · 5 或 ESC 离开
+      </p>
     </div>
   );
 }

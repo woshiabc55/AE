@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { useEngine } from "@/ui/EngineContext";
+import { useKeyActions } from "@/ui/useKeyActions";
 
 export function ResultScreen() {
   const engine = useEngine();
@@ -14,6 +15,16 @@ export function ResultScreen() {
   useEffect(() => {
     engine.refreshSave();
   }, [engine]);
+
+  useKeyActions({
+    Enter: () => {
+      if (phase === "bossDefeated") engine.continueToNextChapter();
+      else engine.restart();
+    },
+    Escape: () => {
+      if (phase !== "bossDefeated") engine.toTitle();
+    },
+  }, [phase]);
 
   const isDeath = phase === "death";
   const isVictory = phase === "victory";

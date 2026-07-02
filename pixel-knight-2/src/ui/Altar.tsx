@@ -1,6 +1,7 @@
 // 圣痕祭坛：房间清空后三选一词缀（Roguelite 核心抉择）
 import { useGameStore } from "@/store/useGameStore";
 import { useEngine } from "@/ui/EngineContext";
+import { useKeyActions } from "@/ui/useKeyActions";
 import { RARITY_COLOR, RARITY_NAME } from "@/data/config";
 import type { AffixDef } from "@/data/types";
 
@@ -37,6 +38,15 @@ export function Altar() {
   const choices = useGameStore((s) => s.altarChoices);
   const owned = useGameStore((s) => s.playerAffixes.length);
 
+  useKeyActions({
+    Digit1: () => choices[0] && engine.chooseAltar(0),
+    Digit2: () => choices[1] && engine.chooseAltar(1),
+    Digit3: () => choices[2] && engine.chooseAltar(2),
+    Digit4: () => engine.skipAltar(),
+    KeyQ: () => engine.skipAltar(),
+    Escape: () => engine.skipAltar(),
+  }, [choices]);
+
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-abyss-950/85 backdrop-blur-[3px] animate-in">
       <div className="flex flex-col items-center gap-1 mb-6">
@@ -62,6 +72,9 @@ export function Altar() {
       >
         弃 置 不 取
       </button>
+      <p className="font-term text-[9px] text-moon/30 mt-3 tracking-widest">
+        按数字键 1 / 2 / 3 铭刻 · 4 或 ESC 弃置
+      </p>
     </div>
   );
 }

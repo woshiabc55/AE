@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { useEngine } from "@/ui/EngineContext";
+import { useKeyActions } from "@/ui/useKeyActions";
 
 function MenuButton({
   label, sub, onClick, accent,
@@ -30,6 +31,12 @@ export function TitleScreen() {
 
   useEffect(() => {
     engine.refreshSave();
+  }, [engine]);
+
+  useKeyActions({
+    Digit1: () => engine.startGame(),
+    Digit2: () => useGameStore.getState().setPhase("sanctuary"),
+    Digit3: () => useGameStore.getState().setPhase("codex"),
   }, [engine]);
 
   const shards = save.stigmataShards;

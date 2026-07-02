@@ -1,14 +1,19 @@
 // 战斗 HUD：血条 / 专注 / 连击 / 章节·房间 / Boss 血条 / 技能槽 / 圣痕词缀
+import { useState } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { SKILLS } from "@/data/skills";
 import { AFFIXES } from "@/data/affixes";
 import { EQUIPMENT } from "@/data/equipment";
 import { RARITY_COLOR, RARITY_NAME } from "@/data/config";
+import { sfx } from "@/engine/Audio";
+import { useEngine } from "@/ui/EngineContext";
 import type { AffixInstance } from "@/data/types";
 
 const SKILL_KEY_LABELS = ["Q", "E", "R", "F", "V", "C", "X", "Z"];
 
 export function HUD() {
+  const engine = useEngine();
+  const [muted, setMuted] = useState(sfx.muted);
   const hp = useGameStore((s) => s.hp);
   const maxHp = useGameStore((s) => s.maxHp);
   const focus = useGameStore((s) => s.focus);
@@ -81,6 +86,24 @@ export function HUD() {
           <span>甲 <b className="text-halo-400">{Math.round(stats.armor)}</b></span>
           <span>吸 <b className="text-blood-400">{(stats.lifesteal * 100).toFixed(0)}%</b></span>
         </div>
+      </div>
+
+      {/* ===== 右上：静音 / 暂停 ===== */}
+      <div className="absolute top-4 right-4 flex items-center gap-3 pointer-events-auto">
+        <button
+          onClick={() => setMuted(sfx.toggleMute())}
+          className="font-term text-[10px] text-moon/40 hover:text-moon/70 transition-colors tracking-widest"
+          title={muted ? "取消静音" : "静音"}
+        >
+          {muted ? "♪̸ 静" : "♪ 响"}
+        </button>
+        <span className="text-moon/20">|</span>
+        <button
+          onClick={() => engine.togglePause()}
+          className="font-term text-[10px] text-moon/40 hover:text-moon/70 transition-colors tracking-widest"
+        >
+          ESC 暂停
+        </button>
       </div>
 
       {/* ===== 顶部中央：章节 / 房间 / 连击 ===== */}

@@ -14,6 +14,7 @@ import { SkillManager, type SkillCtx } from "@/skills/SkillManager";
 import { RunManager } from "@/game/RunManager";
 import { SaveManager } from "@/game/SaveManager";
 import { AffixTriggerSystem, aggregateStats, type PlayerBuild } from "@/affix/AffixSystem";
+import { sfx } from "@/engine/Audio";
 import { useGameStore } from "@/store/useGameStore";
 import {
   PLAYER_BASE, GRAVITY, GROUND_Y, WORLD_LEFT, WORLD_RIGHT, FOCUS,
@@ -205,15 +206,30 @@ export class GameEngine {
   private update = (dt: number) => {
     this.time += dt;
     const store = useGameStore.getState();
-    const phase = store.phase;
-    const input = this.input.poll();
+    let phase = store.phase;
+
+    // 暂停切换（ESC / P）— 在任何相位下都可触发
+    if (this.input.isPressed("Escape") || this.input.isPressed("KeyP")) {
+      if (phase === "playing") {
+        useGameStore.getState().setPhase("paused");
+        this.input.setActive(false);
+        phase = "paused";
+      } else if (phase === "paused") {
+        useGameStore.getState().setPhase("playing");
+        this.input.setActive(true);
+        phase = "playing";
+      }
+    }
 
     if (phase === "playing") {
-      this.updatePlaying(dt, input);
+      this.updatePlaying(dt, this.input.poll());
     } else if (phase === "title") {
       this.camera.x += dt * 30;
       if (this.camera.x > 800) this.camera.x = -200;
       this.particles.update(dt);
+      this.camera.update(dt);
+    } else if (phase === "paused") {
+      // 冻结世界，仅推进粒子/摄像机衰减以保持视觉静止感
       this.camera.update(dt);
     } else {
       this.particles.update(dt);
@@ -346,6 +362,7 @@ export class GameEngine {
       pc.dashCooldown = stats.dashCooldown;
       pc.castTimer = PLAYER_BASE.dashTime;
       this.bus.emit({ type: "onDash", source: this.playerE, x: t.x, y: t.y });
+      sfx.play("dash");
       this.applyPhysics(dt, t, stats);
       return;
     }
@@ -528,10 +545,11 @@ export class GameEngine {
     const dir = t.x < fromX ? -1 : 1;
     if (!isBoss) { t.vx = dir * knockback; t.vy = -180; }
     else { t.vx = dir * knockback * 0.15; }
-    // 飘字 + 粒子
+    // 飘字 + 粒子 + 音效
     this.particles.blood(t.x, t.y - 30, dir, crit ? 12 : 6);
     this.particles.floatText(t.x, t.y - 50, `${dmg}`, crit ? "#ffd23f" : "#ffffff", crit);
     this.camera.addShake(crit ? 6 : 3);
+    sfx.play(crit ? "crit" : "hit");
     // 玩家回复 + 连击
     const pc = this.world.get<PlayerCtrlC>(this.playerE!, "playerCtrl")!;
     pc.comboCount++;
@@ -547,6 +565,7 @@ export class GameEngine {
       h.dead = true;
       ai.state = "dead";
       this.bus.emit({ type: "onKill", source: this.playerE, target: e, x: t.x, y: t.y });
+      sfx.play(isBoss ? "kill" : "kill");
       if (isBoss) this.onBossDefeated();
       else { this.kills++; this.shards += this.getEnemyDef(e)?.shardValue ?? 1; }
     }
@@ -569,10 +588,12 @@ export class GameEngine {
     this.flashRed = 1;
     this.camera.addShake(8);
     this.particles.blood(t.x, t.y - 40, dir, 6);
+    sfx.play("hurt");
     this.bus.emit({ type: "onHurt", target: this.playerE, x: t.x, y: t.y, damage: dmg });
     if (h.hp <= 0) {
       h.dead = true;
       ai.state = "dead";
+      sfx.play("death");
       this.onPlayerDeath();
     }
   }
@@ -790,6 +811,7 @@ export class GameEngine {
       this.saveMgr.addShards(this.shards);
       this.resultPending = "victory";
       this.resultTimer = 0;
+      sfx.play("victory");
     }
   }
 
@@ -955,11 +977,13 @@ export class GameEngine {
     if (idx < 0 || idx >= choices.length) return;
     this.runMgr.chooseAffix(choices[idx]);
     this.saveMgr.discoverAffix(choices[idx].id);
+    sfx.play("altar");
     this.proceedNextRoom();
   }
 
   /** UI 调用：跳过祭坛 */
   skipAltar() {
+    sfx.play("ui");
     this.proceedNextRoom();
   }
 
@@ -974,6 +998,7 @@ export class GameEngine {
     const affixes = this.runMgr.rollEquipmentAffixes(def.affixSlots);
     this.runMgr.equip(def, affixes);
     for (const a of affixes) this.saveMgr.discoverAffix(a.defId);
+    sfx.play("pickup");
     // 离开商店
     this.proceedNextRoom();
     return true;
@@ -1013,6 +1038,7 @@ export class GameEngine {
     this.roomDef = { type: "boss", label: `${bossDef.name} · ${bossDef.title}` };
     useGameStore.getState().setTransition(`${bossDef.name}\n${bossDef.title}`);
     useGameStore.getState().setPhase("bossIntro");
+    sfx.play("bossIntro");
     this.resultPending = null;
   }
 
@@ -1103,8 +1129,8 @@ export class GameEngine {
 
   togglePause() {
     const s = useGameStore.getState();
-    if (s.phase === "playing") s.setPhase("paused" as never);
-    else if (s.phase === ("paused" as never)) s.setPhase("playing");
+    if (s.phase === "playing") { s.setPhase("paused"); this.input.setActive(false); }
+    else if (s.phase === "paused") { s.setPhase("playing"); this.input.setActive(true); }
   }
 
   private resetWorld() {

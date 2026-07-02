@@ -292,6 +292,7 @@ export type GamePhase =
   | "runIntro"
   | "roomIntro"
   | "playing"
+  | "paused"
   | "altar"
   | "shop"
   | "bossIntro"

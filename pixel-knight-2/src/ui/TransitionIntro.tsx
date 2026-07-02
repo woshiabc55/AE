@@ -1,6 +1,7 @@
 // 章节过渡 / Boss 登场页：哥特衬线大字 + 开始按钮
 import { useGameStore } from "@/store/useGameStore";
 import { useEngine } from "@/ui/EngineContext";
+import { useKeyActions } from "@/ui/useKeyActions";
 
 export function TransitionIntro({ isBoss }: { isBoss: boolean }) {
   const text = useGameStore((s) => s.transitionText);
@@ -11,6 +12,8 @@ export function TransitionIntro({ isBoss }: { isBoss: boolean }) {
     if (isBoss) useGameStore.getState().setPhase("playing");
     else engine.enterFirstRoom();
   };
+
+  useKeyActions({ Enter: begin, Space: begin }, [isBoss]);
 
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-abyss-950/85 backdrop-blur-sm animate-in">

@@ -12,6 +12,11 @@ const SKILL_KEY_MAP: Record<string, string> = {
   KeyV: "KeyV", KeyC: "KeyC", KeyX: "KeyX", KeyZ: "KeyZ",
 };
 
+// 数字键 / Enter / ESC / P 边沿触发（pause、菜单选择用）
+const MENU_KEYS = new Set([
+  "Escape", "KeyP", "Enter", "Digit1", "Digit2", "Digit3", "Digit4",
+]);
+
 export class Input {
   private held = new Set<string>();
   private pressedThisFrame = new Set<string>();
@@ -22,19 +27,28 @@ export class Input {
 
   constructor() {
     this.onKey = (e: KeyboardEvent) => {
-      if (!this.active) return;
+      if (!this.active) {
+        // 暂停键始终响应（即便 active=false 时也能唤出暂停/恢复）
+        if (e.code === "Escape" || e.code === "KeyP") {
+          if (!this.pressedThisFrame.has(e.code)) this.pressedThisFrame.add(e.code);
+        }
+        return;
+      }
       if (HELD_KEYS.has(e.code) || SKILL_KEY_MAP[e.code]) e.preventDefault();
       if (!this.held.has(e.code)) this.pressedThisFrame.add(e.code);
       this.held.add(e.code);
     };
     this.onKeyUp = (e: KeyboardEvent) => { this.held.delete(e.code); };
-    this.onBlur = () => { this.held.clear(); this.pressedThisFrame.clear(); };
+    this.onBlur = () => { this.held.clear(); };
     window.addEventListener("keydown", this.onKey);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
   }
 
-  setActive(v: boolean) { this.active = v; if (!v) { this.held.clear(); this.pressedThisFrame.clear(); } }
+  setActive(v: boolean) { this.active = v; if (!v) { this.held.clear(); } }
+
+  /** 查询某键是否在本帧被按下（边沿触发，菜单/暂停用） */
+  isPressed(code: string): boolean { return this.pressedThisFrame.has(code); }
 
   poll(): InputState {
     const left = this.held.has("KeyA") || this.held.has("ArrowLeft");
@@ -58,11 +72,12 @@ export class Input {
       jumpHeld, attackHeld, dashHeld,
       jumpPressed, attackPressed, dashPressed,
       skillPressed,
-      interactPressed: this.pressedThisFrame.has("KeyE") || this.pressedThisFrame.has("Enter"),
+      interactPressed: this.pressedThisFrame.has("Enter"),
     };
   }
 
   endFrame() { this.pressedThisFrame.clear(); }
+  static get MENU_KEYS() { return MENU_KEYS; }
 
   destroy() {
     window.removeEventListener("keydown", this.onKey);
