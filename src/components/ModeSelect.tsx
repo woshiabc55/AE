@@ -154,10 +154,24 @@ export function ModeSelect() {
                   <p className="font-term text-sm leading-snug text-tac-400/70 mb-1">
                     {m.desc}
                   </p>
-                  <div className="flex gap-2 font-term text-xs text-tac-400/40">
+                  <div className="flex flex-wrap gap-2 font-term text-xs text-tac-400/40">
                     <span>{m.rows.length}x{m.rows[0].length}</span>
                     <span>·</span>
-                    <span>{m.id === "industrial" ? "大型" : "标准"}</span>
+                    <span>{m.rows[0].length > 30 ? "大型" : "标准"}</span>
+                    <span>·</span>
+                    <span>{m.isNight ? "夜战" : "日间"}</span>
+                    {m.fogDensityMult > 1.3 && (
+                      <>
+                        <span>·</span>
+                        <span className="text-alpha-400/60">低能见度</span>
+                      </>
+                    )}
+                    {m.temperature === "extreme" && (
+                      <>
+                        <span>·</span>
+                        <span className="text-alpha-400/60">极寒</span>
+                      </>
+                    )}
                   </div>
                 </button>
               );

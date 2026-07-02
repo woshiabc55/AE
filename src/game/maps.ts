@@ -4,7 +4,7 @@
 export const CELL = 4; // 单元格边长(3D 单位)
 export const WALL_H = 5; // 墙/建筑高
 
-export type MapId = "alpha" | "industrial";
+export type MapId = "alpha" | "industrial" | "frost";
 
 // 网格符号：# 墙/建筑  . 地面  A 友军基地  B 敌军基地  O 中央据点
 
@@ -48,6 +48,28 @@ const MAP_INDUSTRIAL_ROWS: string[] = [
   "###################################",
 ];
 
+// —— 地图 3：霜原夜战（29x17，雪地低能见度）——
+// 雪原基地 + 冰裂缝走廊 + 中央据点(露天)
+const MAP_FROST_ROWS: string[] = [
+  "#############################",
+  "#A....##.....#......#......B#",
+  "#A....##.....#......#......B#",
+  "#A..........##....##........#",
+  "#....##........OOOO........#",
+  "#....##........OOOO........#",
+  "#........####........####...#",
+  "#...##..................##..#",
+  "#...##..................##..#",
+  "#...##..................##..#",
+  "#........####........####...#",
+  "#....##........OOOO........#",
+  "#....##........OOOO........#",
+  "#B..........##....##........#",
+  "#B....##.....#......#......A#",
+  "#B....##.....#......#......A#",
+  "#############################",
+];
+
 export interface MapDef {
   id: MapId;
   name: string;
@@ -59,6 +81,12 @@ export interface MapDef {
   skyMid: string;
   skyBot: string;
   accent: "tac" | "alpha" | "bravo" | "gold" | "warn";
+  // —— 地图特性 ——
+  fogDensityMult: number; // 雾密度倍率(>1 更低能见度)
+  ambientTint: number; // 环境光色调(0xffffff 中性)
+  isNight: boolean; // 夜战地图(降低环境光强度)
+  temperature: "temperate" | "cold" | "extreme"; // 温度(影响 HUD 边缘色调)
+  groundTint: string; // 地面色染(雪地白/沙地黄等)
 }
 
 export const MAPS: Record<MapId, MapDef> = {
@@ -73,6 +101,11 @@ export const MAPS: Record<MapId, MapDef> = {
     skyMid: "#101a14",
     skyBot: "#1a261a",
     accent: "tac",
+    fogDensityMult: 1.0,
+    ambientTint: 0x3a4a44,
+    isNight: false,
+    temperature: "temperate",
+    groundTint: "#10160f",
   },
   industrial: {
     id: "industrial",
@@ -85,6 +118,28 @@ export const MAPS: Record<MapId, MapDef> = {
     skyMid: "#1a1410",
     skyBot: "#261a14",
     accent: "warn",
+    fogDensityMult: 1.15,
+    ambientTint: 0x4a3a2a,
+    isNight: false,
+    temperature: "temperate",
+    groundTint: "#10160f",
+  },
+  frost: {
+    id: "frost",
+    name: "霜原夜战",
+    code: "FROST NIGHT",
+    desc: "雪原基地夜战，极低能见度，远距交火受限。",
+    rows: MAP_FROST_ROWS,
+    fogColor: 0x0a1218,
+    skyTop: "#050a10",
+    skyMid: "#0a1420",
+    skyBot: "#142028",
+    accent: "alpha",
+    fogDensityMult: 1.6,
+    ambientTint: 0x2a3a4a,
+    isNight: true,
+    temperature: "extreme",
+    groundTint: "#1a2028",
   },
 };
 

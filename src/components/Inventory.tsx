@@ -11,6 +11,7 @@ const TYPE_LABEL: Record<string, string> = {
   smg: "冲锋枪",
   sniper: "狙击枪",
   shotgun: "霰弹枪",
+  pistol: "手枪",
 };
 
 const TIER_COLOR: Record<number, string> = {

@@ -62,11 +62,11 @@ export class World {
     this.cols = parsed.cols;
     this.rows = parsed.rows;
 
-    // 雾：按地图色调
-    this.fog = new THREE.FogExp2(mapDef.fogColor, fogDensity);
+    // 雾：按地图色调 + 地图特性倍率(低能见度地图雾更浓)
+    this.fog = new THREE.FogExp2(mapDef.fogColor, fogDensity * mapDef.fogDensityMult);
 
-    // 地面
-    const groundTex = makeGroundTexture();
+    // 地面（按地图色调染色）
+    const groundTex = makeGroundTexture(mapDef.groundTint);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(parsed.cols * CELL, parsed.rows * CELL),
       new THREE.MeshLambertMaterial({ map: groundTex }),
@@ -185,19 +185,22 @@ export class World {
       this.lootMats.push(mat);
     });
 
-    // —— 场景打光：战术暮色氛围 ——
-    // 环境光略压暗，让方向光与点光更具戏剧感
-    const ambient = new THREE.AmbientLight(0x3a4a44, 0.55);
+    // —— 场景打光：战术暮色氛围（按地图特性调整）——
+    // 环境光：夜战地图更暗，色调按地图 ambientTint
+    const ambientIntensity = mapDef.isNight ? 0.32 : 0.55;
+    const ambient = new THREE.AmbientLight(mapDef.ambientTint, ambientIntensity);
     this.group.add(ambient);
-    // 主方向光（月光，侧顶角）
-    const dir = new THREE.DirectionalLight(0xc8d8e0, 0.85);
+    // 主方向光（月光，侧顶角；夜战更冷更弱）
+    const dirColor = mapDef.isNight ? 0x8fa8c0 : 0xc8d8e0;
+    const dirIntensity = mapDef.isNight ? 0.5 : 0.85;
+    const dir = new THREE.DirectionalLight(dirColor, dirIntensity);
     dir.position.set(-30, 50, 20);
     this.group.add(dir);
     // 半球光（天冷地暖）
     const hemi = new THREE.HemisphereLight(0x6a8a98, 0x141008, 0.45);
     this.group.add(hemi);
-    // 玩家辅助光（跟随相机由 GameScene 更新位置）
-    const playerLight = new THREE.PointLight(0x8fc4e8, 1.0, 24, 1.6);
+    // 玩家辅助光（跟随相机由 GameScene 更新位置；夜战更亮以补能见度）
+    const playerLight = new THREE.PointLight(0x8fc4e8, mapDef.isNight ? 1.4 : 1.0, 24, 1.6);
     playerLight.position.set(0, 3, 0);
     this.group.add(playerLight);
     this.playerLight = playerLight;

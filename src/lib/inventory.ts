@@ -56,8 +56,8 @@ const DEFAULT_PROFILE: PlayerProfile = {
     recon: "dmr_sr7",
     support: "lmg_mgx",
   },
-  unlockedWeapons: ["ar_vk12", "dmr_sr7", "lmg_mgx", "smg_vex"],
-  unlockedAttachments: ["scope_red", "mag_ext", "grip_vert", "barrel_long"],
+  unlockedWeapons: ["ar_vk12", "dmr_sr7", "lmg_mgx", "smg_vex", "shotgun_ks12", "pistol_p9"],
+  unlockedAttachments: ["scope_iron", "scope_red", "mag_ext", "mag_poly", "grip_vert", "grip_stub", "barrel_long", "barrel_flash", "stock_light", "stock_folding"],
   weaponAttachments: {},
   stats: { extractions: 0, lootValue: 0 },
 };

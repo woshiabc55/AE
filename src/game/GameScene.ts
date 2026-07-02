@@ -226,6 +226,11 @@ export class GameScene {
     if (canUpdate) {
       // R 装弹
       if (this.input.isDown("KeyR")) this.weapon.startReload();
+      // 靶场模式：G 启动计时挑战
+      if (this.isRange && this.input.isDown("KeyG") && this.targets && !this.targets.challengeActive) {
+        this.targets.startChallenge();
+        useGameStore.getState().showBanner("计时挑战开始 · 30 秒", 1800);
+      }
 
       const aiming = this.input.isAiming() && this.player.alive;
       // 设定瞄准 FOV 目标(按干员)
@@ -478,6 +483,9 @@ export class GameScene {
       rangeHits: this.targets?.hits ?? 0,
       rangeHeadshots: this.targets?.headshots ?? 0,
       rangeShots: this.targets?.shots ?? 0,
+      challengeActive: this.targets?.challengeActive ?? false,
+      challengeRemaining: this.targets?.challengeRemaining() ?? 0,
+      challengeBest: this.targets?.challengeBest ?? 0,
     });
     gs.setRadar(enemies, allies);
     gs.decayDamageFlash(1 / 60);

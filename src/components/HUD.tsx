@@ -72,30 +72,50 @@ export function HUD() {
       {/* 顶部中央：双方计数 + 回合分 + (据点模式)占领条 / 靶场统计 */}
       <div className="absolute left-1/2 top-4 -translate-x-1/2">
         {isRange ? (
-          <div className="flex items-center gap-6 px-4 py-2 border-2 border-tac-700/60 bg-void-900/70">
-            <div className="text-center">
-              <div className="font-pixel text-[8px] text-tac-400/60">命中</div>
-              <div className="font-term text-xl text-tac-400 text-glow-tac leading-none">
-                {match.rangeHits}
+          <div className="flex flex-col items-center gap-1">
+            <div className="flex items-center gap-6 px-4 py-2 border-2 border-tac-700/60 bg-void-900/70">
+              <div className="text-center">
+                <div className="font-pixel text-[8px] text-tac-400/60">命中</div>
+                <div className="font-term text-xl text-tac-400 text-glow-tac leading-none">
+                  {match.rangeHits}
+                </div>
               </div>
+              <div className="text-center">
+                <div className="font-pixel text-[8px] text-gold-400/70">爆头</div>
+                <div className="font-term text-xl text-gold-400 text-glow-gold leading-none">
+                  {match.rangeHeadshots}
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="font-pixel text-[8px] text-tac-400/60">射击</div>
+                <div className="font-term text-xl text-tac-400/80 leading-none">
+                  {match.rangeShots}
+                </div>
+              </div>
+              <div className="text-center">
+                <div className="font-pixel text-[8px] text-alpha-400/70">命中率</div>
+                <div className="font-term text-xl text-alpha-400 text-glow-alpha leading-none">
+                  {accuracy}%
+                </div>
+              </div>
+              {match.challengeActive ? (
+                <div className="text-center">
+                  <div className="font-pixel text-[8px] text-warn-400/70">挑战倒计时</div>
+                  <div className="font-term text-xl text-warn-500 text-glow-warn leading-none animate-flicker">
+                    {match.challengeRemaining.toFixed(1)}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center">
+                  <div className="font-pixel text-[8px] text-tac-400/40">最佳</div>
+                  <div className="font-term text-xl text-tac-400/50 leading-none">
+                    {match.challengeBest}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="text-center">
-              <div className="font-pixel text-[8px] text-gold-400/70">爆头</div>
-              <div className="font-term text-xl text-gold-400 text-glow-gold leading-none">
-                {match.rangeHeadshots}
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="font-pixel text-[8px] text-tac-400/60">射击</div>
-              <div className="font-term text-xl text-tac-400/80 leading-none">
-                {match.rangeShots}
-              </div>
-            </div>
-            <div className="text-center">
-              <div className="font-pixel text-[8px] text-alpha-400/70">命中率</div>
-              <div className="font-term text-xl text-alpha-400 text-glow-alpha leading-none">
-                {accuracy}%
-              </div>
+            <div className="font-pixel text-[8px] text-tac-400/40">
+              {match.challengeActive ? "挑战进行中" : "按 G 启动 30 秒计时挑战"}
             </div>
           </div>
         ) : (

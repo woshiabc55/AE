@@ -38,6 +38,10 @@ export interface MatchInfo {
   rangeHits: number;
   rangeHeadshots: number;
   rangeShots: number;
+  // 靶场计时挑战
+  challengeActive: boolean;
+  challengeRemaining: number; // 剩余秒
+  challengeBest: number; // 最佳命中数
 }
 
 interface GameStore {
@@ -123,6 +127,9 @@ const freshMatch = (mode: GameMode): MatchInfo => {
     rangeHits: 0,
     rangeHeadshots: 0,
     rangeShots: 0,
+    challengeActive: false,
+    challengeRemaining: 0,
+    challengeBest: 0,
   };
 };
 

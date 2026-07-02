@@ -27,6 +27,7 @@ const TYPE_LABEL: Record<string, string> = {
   smg: "冲锋枪",
   sniper: "狙击枪",
   shotgun: "霰弹枪",
+  pistol: "手枪",
 };
 
 const TIER_COLOR: Record<number, string> = {
@@ -369,7 +370,7 @@ function WeaponPreview({
 }) {
   const dataUrl = useMemo(() => {
     const tex = makeWeaponSprite(
-      weaponType as "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun",
+      weaponType as "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun" | "pistol",
       cfg,
     );
     const cv = tex.image as HTMLCanvasElement;

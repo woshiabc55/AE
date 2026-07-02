@@ -2,7 +2,7 @@
 
 export type OperatorClass = "assault" | "recon" | "support";
 export type Team = "alpha" | "bravo"; // alpha=友军(蓝) bravo=敌军(红)
-export type WeaponType = "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun";
+export type WeaponType = "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun" | "pistol";
 
 // —— 武器库定义（可序列化 ID，供仓库/联机引用）——
 export interface WeaponDef {
@@ -100,15 +100,65 @@ export const WEAPONS: Record<string, WeaponDef> = {
     moveSpreadMult: 6.0, headMult: 2.5, range: 120, reloadTime: 3.2,
     desc: "一击致命，必须开镜，极度依赖站位。",
   },
+  sniper_km50: {
+    id: "sniper_km50", name: "KM-50 反器材", weaponType: "sniper", tier: 3,
+    magSize: 7, reserveAmmo: 35, fireDelay: 1.4, damage: 120,
+    baseSpread: 0.0006, bloom: 0.0008, bloomMax: 0.008, bloomRecover: 0.07,
+    recoil: 0.0550, recoilRecover: 0.035, adsFov: 18, adsSpreadMult: 0.04,
+    moveSpreadMult: 7.0, headMult: 2.8, range: 140, reloadTime: 3.6,
+    desc: "反器材重狙，单发毁伤极高，后坐力猛烈。",
+  },
+  // —— 霰弹枪 SHOTGUN ——
+  shotgun_ks12: {
+    id: "shotgun_ks12", name: "KS-12 战术霰弹枪", weaponType: "shotgun", tier: 1,
+    magSize: 7, reserveAmmo: 42, fireDelay: 0.55, damage: 60,
+    baseSpread: 0.045, bloom: 0.010, bloomMax: 0.085, bloomRecover: 0.18,
+    recoil: 0.0220, recoilRecover: 0.08, adsFov: 65, adsSpreadMult: 0.70,
+    moveSpreadMult: 1.2, headMult: 1.3, range: 22, reloadTime: 2.6,
+    desc: "近距一发致命，泵动式射速慢，室内清场利器。",
+  },
+  shotgun_r8: {
+    id: "shotgun_r8", name: "R8 自动霰弹枪", weaponType: "shotgun", tier: 2,
+    magSize: 10, reserveAmmo: 50, fireDelay: 0.32, damage: 42,
+    baseSpread: 0.052, bloom: 0.014, bloomMax: 0.105, bloomRecover: 0.22,
+    recoil: 0.0180, recoilRecover: 0.09, adsFov: 68, adsSpreadMult: 0.75,
+    moveSpreadMult: 1.4, headMult: 1.2, range: 18, reloadTime: 3.0,
+    desc: "半自动霰弹，持续火力猛，散布更大。",
+  },
+  // —— 副武器：手枪 PISTOL ——
+  pistol_p9: {
+    id: "pistol_p9", name: "P-9 战术手枪", weaponType: "pistol", tier: 1,
+    magSize: 15, reserveAmmo: 75, fireDelay: 0.18, damage: 26,
+    baseSpread: 0.012, bloom: 0.0035, bloomMax: 0.055, bloomRecover: 0.18,
+    recoil: 0.0045, recoilRecover: 0.10, adsFov: 60, adsSpreadMult: 0.30,
+    moveSpreadMult: 1.3, headMult: 2.0, range: 38, reloadTime: 1.4,
+    desc: "标准副武器，半自动手枪，近距补枪。",
+  },
+  pistol_m45: {
+    id: "pistol_m45", name: "M-45 重型手枪", weaponType: "pistol", tier: 2,
+    magSize: 8, reserveAmmo: 48, fireDelay: 0.28, damage: 48,
+    baseSpread: 0.010, bloom: 0.0030, bloomMax: 0.045, bloomRecover: 0.16,
+    recoil: 0.0080, recoilRecover: 0.08, adsFov: 55, adsSpreadMult: 0.25,
+    moveSpreadMult: 1.5, headMult: 2.2, range: 45, reloadTime: 1.7,
+    desc: ".45 大口径手枪，单发高伤，弹匣小。",
+  },
+  pistol_machine: {
+    id: "pistol_machine", name: "全自动手枪", weaponType: "pistol", tier: 2,
+    magSize: 20, reserveAmmo: 80, fireDelay: 0.09, damage: 18,
+    baseSpread: 0.018, bloom: 0.0050, bloomMax: 0.080, bloomRecover: 0.24,
+    recoil: 0.0040, recoilRecover: 0.11, adsFov: 62, adsSpreadMult: 0.40,
+    moveSpreadMult: 1.4, headMult: 1.8, range: 30, reloadTime: 1.5,
+    desc: "可全自动射击的手枪，近战泼水利器。",
+  },
 };
 
 export const WEAPON_LIST = Object.values(WEAPONS);
 
-// 干员可使用的武器 ID（按职业）
+// 干员可使用的武器 ID（按职业）—— 每职业含主武器 + 副武器(手枪)
 export const OPERATOR_WEAPONS: Record<OperatorClass, string[]> = {
-  assault: ["ar_vk12", "ar_rx9", "smg_vex"],
-  recon: ["dmr_sr7", "dmr_km4", "sniper_lrx"],
-  support: ["lmg_mgx", "lmg_k24"],
+  assault: ["ar_vk12", "ar_rx9", "smg_vex", "shotgun_ks12", "shotgun_r8", "pistol_p9", "pistol_m45", "pistol_machine"],
+  recon: ["dmr_sr7", "dmr_km4", "sniper_lrx", "sniper_km50", "smg_vex", "pistol_p9", "pistol_m45"],
+  support: ["lmg_mgx", "lmg_k24", "shotgun_ks12", "pistol_p9", "pistol_m45"],
 };
 
 export interface OperatorDef {

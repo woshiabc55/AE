@@ -10,21 +10,24 @@ function makeCanvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D]
   return [cv, ctx];
 }
 
-// 地面：墨绿网格战术地坪
-export function makeGroundTexture(): THREE.Texture {
+// 地面：墨绿网格战术地坪（可指定基色以适配雪地/沙地）
+export function makeGroundTexture(baseColor = "#10160f"): THREE.Texture {
   const S = 32;
   const [cv, ctx] = makeCanvas(S);
-  ctx.fillStyle = "#10160f";
+  ctx.fillStyle = baseColor;
   ctx.fillRect(0, 0, S, S);
-  // 暗块斑驳
+  // 暗块斑驳（基于基色做明暗偏移）
+  const isLight = baseColor > "#18" ; // 简易判定：雪地等浅色
+  const dark = isLight ? "#0e1418" : "#0c1109";
+  const mid = isLight ? "#1e262e" : "#161d12";
   for (let i = 0; i < 40; i++) {
     const x = Math.floor(Math.random() * S);
     const y = Math.floor(Math.random() * S);
-    ctx.fillStyle = Math.random() > 0.5 ? "#161d12" : "#0c1109";
+    ctx.fillStyle = Math.random() > 0.5 ? mid : dark;
     ctx.fillRect(x, y, 1, 1);
   }
   // 网格线
-  ctx.fillStyle = "#1d2a18";
+  ctx.fillStyle = isLight ? "#2a3440" : "#1d2a18";
   for (let i = 0; i < S; i += 8) {
     ctx.fillRect(i, 0, 1, S);
     ctx.fillRect(0, i, S, 1);
@@ -169,7 +172,7 @@ export function makeMuzzleFlash(): THREE.Texture {
 // 武器 viewmodel：突击步枪(像素)
 // attCfg 可选：装备的配件配置，会在贴图上叠加可视化的配件外观
 export function makeWeaponSprite(
-  type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun",
+  type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun" | "pistol",
   attCfg?: WeaponAttachmentConfig,
 ): THREE.Texture {
   const S = 32;
@@ -336,6 +339,33 @@ export function makeWeaponSprite(
     rect(28, 14, 4, 1, METAL_H);
     // 准星
     rect(5, 13, 1, 1, "#4fd6c2");
+  } else if (type === "pistol") {
+    // 手枪 —— 紧凑、单手、战术青调
+    // 短枪管
+    rect(4, 16, 4, 4, METAL_D);
+    rect(8, 15, 9, 5, METAL);
+    rect(8, 15, 9, 1, METAL_H);
+    rect(8, 19, 9, 1, SHADE);
+    // 套筒(机匣)
+    rect(17, 15, 10, 6, METAL);
+    rect(17, 15, 10, 1, METAL_H);
+    rect(17, 20, 10, 1, SHADE);
+    rect(18, 16, 1, 4, METAL_L);
+    // 套筒防滑纹
+    rect(20, 16, 1, 1, SHADE);
+    rect(22, 16, 1, 1, SHADE);
+    rect(24, 16, 1, 1, SHADE);
+    // 握把(倾斜)
+    rect(20, 21, 6, 8, METAL);
+    rect(20, 21, 6, 1, METAL_H);
+    rect(25, 22, 1, 7, METAL_D);
+    // 扳机护圈
+    rect(18, 20, 2, 2, METAL_D);
+    // 弹匣(短、青)
+    rect(21, 21, 3, 3, "#0a2622");
+    rect(22, 22, 1, 2, "#4fd6c2");
+    // 准星
+    rect(4, 14, 1, 1, "#4fd6c2");
   } else {
     // shotgun / 兜底 —— 短粗、泵动式、铜色调
     // 粗枪管
@@ -377,7 +407,7 @@ export function makeWeaponSprite(
 function drawAttachmentOverlays(
   ctx: CanvasRenderingContext2D,
   rect: (x: number, y: number, w: number, h: number, c: string) => void,
-  type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun",
+  type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun" | "pistol",
   cfg: WeaponAttachmentConfig,
 ) {
   const METAL_D = "#0c0f12";
@@ -406,6 +436,7 @@ function drawAttachmentOverlays(
     smg: { scope: { x: 16, y: 14 }, mag: { x: 15, yBot: 22 }, grip: { x: 9, y: 20 }, muzzle: { x: 2, y: 17 }, stock: { x: 27, y: 18 } },
     sniper: { scope: { x: 21, y: 13 }, mag: { x: 18, yBot: 22 }, grip: { x: 12, y: 19 }, muzzle: { x: 0, y: 16 }, stock: { x: 31, y: 17 } },
     shotgun: { scope: { x: 22, y: 13 }, mag: { x: 22, yBot: 24 }, grip: { x: 11, y: 21 }, muzzle: { x: 1, y: 17 }, stock: { x: 30, y: 18 } },
+    pistol: { scope: { x: 19, y: 15 }, mag: { x: 21, yBot: 21 }, grip: { x: 14, y: 19 }, muzzle: { x: 4, y: 18 }, stock: { x: 27, y: 18 } },
   };
   const A = anchors[type] || anchors.ar;
 
