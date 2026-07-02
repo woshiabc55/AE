@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { makeWeaponSprite, makeMuzzleFlash } from "./textures";
-import type { OperatorDef, WeaponType } from "./operators";
+import type { WeaponDef, WeaponType } from "./operators";
 
 export class Weapon {
   viewmodel: THREE.Sprite;
@@ -42,28 +42,28 @@ export class Weapon {
   recoilPitch = 0; // 当前累积后坐力上抬(弧度，作用于 pitch)
   adsT = 0; // 瞄准插值 0..1
 
-  constructor(camera: THREE.Camera, op: OperatorDef) {
-    this.magSize = op.magSize;
-    this.ammo = op.magSize;
-    this.reserveAmmo = op.reserveAmmo;
-    this.damage = op.damage;
-    this.fireDelay = op.fireDelay;
-    this.weaponType = op.weaponType;
-    this.weaponName = op.weaponName;
-    this.headMult = op.headMult;
-    this.range = op.range;
-    this.baseSpread = op.baseSpread;
-    this.bloomStep = op.bloom;
-    this.bloomMax = op.bloomMax;
-    this.bloomRecover = op.bloomRecover;
-    this.recoilStep = op.recoil;
-    this.recoilRecover = op.recoilRecover;
-    this.adsFov = op.adsFov;
-    this.adsSpreadMult = op.adsSpreadMult;
-    this.moveSpreadMult = op.moveSpreadMult;
+  constructor(camera: THREE.Camera, w: WeaponDef) {
+    this.magSize = w.magSize;
+    this.ammo = w.magSize;
+    this.reserveAmmo = w.reserveAmmo;
+    this.damage = w.damage;
+    this.fireDelay = w.fireDelay;
+    this.weaponType = w.weaponType;
+    this.weaponName = w.name;
+    this.headMult = w.headMult;
+    this.range = w.range;
+    this.baseSpread = w.baseSpread;
+    this.bloomStep = w.bloom;
+    this.bloomMax = w.bloomMax;
+    this.bloomRecover = w.bloomRecover;
+    this.recoilStep = w.recoil;
+    this.recoilRecover = w.recoilRecover;
+    this.adsFov = w.adsFov;
+    this.adsSpreadMult = w.adsSpreadMult;
+    this.moveSpreadMult = w.moveSpreadMult;
 
     this.vmMat = new THREE.SpriteMaterial({
-      map: makeWeaponSprite(op.weaponType),
+      map: makeWeaponSprite(w.weaponType),
       transparent: true,
       fog: false,
       depthTest: false,
@@ -130,12 +130,12 @@ export class Weapon {
     return true;
   }
 
-  reset(op: OperatorDef) {
-    this.magSize = op.magSize;
-    this.ammo = op.magSize;
-    this.reserveAmmo = op.reserveAmmo;
-    this.damage = op.damage;
-    this.fireDelay = op.fireDelay;
+  reset(w: WeaponDef) {
+    this.magSize = w.magSize;
+    this.ammo = w.magSize;
+    this.reserveAmmo = w.reserveAmmo;
+    this.damage = w.damage;
+    this.fireDelay = w.fireDelay;
     this.cooldown = 0;
     this.recoilKick = 0;
     this.reloading = false;
@@ -145,9 +145,9 @@ export class Weapon {
   }
 
   // 补给备弹（回合开始重置）
-  refill(op: OperatorDef) {
-    this.ammo = op.magSize;
-    this.reserveAmmo = op.reserveAmmo;
+  refill(w: WeaponDef) {
+    this.ammo = w.magSize;
+    this.reserveAmmo = w.reserveAmmo;
     this.reloading = false;
     this.bloom = 0;
     this.recoilPitch = 0;

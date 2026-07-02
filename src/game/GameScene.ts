@@ -6,9 +6,10 @@ import { Weapon } from "./Weapon";
 import { Input } from "./Input";
 import { BotManager } from "./BotManager";
 import { MatchManager } from "./MatchManager";
-import { OPERATORS, type OperatorClass } from "./operators";
+import { OPERATORS, WEAPONS, type OperatorClass, type WeaponDef } from "./operators";
 import { MODES, type GameMode } from "./modes";
 import { useGameStore } from "@/store/useGameStore";
+import { inventory } from "@/lib/inventory";
 
 const _origin = new THREE.Vector3();
 const _dir = new THREE.Vector3();
@@ -34,8 +35,12 @@ export class GameScene {
   private disposed = false;
   private op: OperatorDef_ext;
   private mode: GameMode;
+  private weaponDef: WeaponDef;
   // 玩家重生票已扣除标记
   private playerDeathCharged = false;
+  // 物资拾取状态（与 world.lootSpawns 一一对应）
+  private lootCollected: boolean[] = [];
+  private isExtraction = false;
   public onLockChange?: (locked: boolean) => void;
 
   constructor(container: HTMLElement, opClass: OperatorClass, mode: GameMode) {
@@ -54,6 +59,10 @@ export class GameScene {
 
     this.op = OPERATORS[opClass];
     this.mode = mode;
+    this.isExtraction = mode === "extraction";
+    // 从仓库读取该干员已装备武器（联机时由服务端下发 loadout）
+    const weaponId = inventory.equippedWeapon(opClass);
+    this.weaponDef = WEAPONS[weaponId];
     this.world = new World(store.settings.fogDensity);
     // 非据点模式隐藏据点光柱与占领环
     if (!MODES[mode].hasCapture) {
@@ -66,9 +75,12 @@ export class GameScene {
 
     this.player = new Player(this.camera, this.op);
     this.player.team = "alpha";
-    this.weapon = new Weapon(this.camera, this.op);
+    this.weapon = new Weapon(this.camera, this.weaponDef);
     this.bots = new BotManager(this.world, this.player);
     this.scene.add(this.bots.group);
+
+    // 物资拾取状态初始化
+    this.lootCollected = new Array(this.world.lootSpawns.length).fill(false);
 
     // MatchManager 注入上下文
     this.match = new MatchManager({
@@ -76,12 +88,30 @@ export class GameScene {
         this.bots.aliveCount("alpha") + (this.player.alive ? 1 : 0),
       bravoAlive: () => this.bots.aliveCount("bravo"),
       captureCount: () => this.bots.countInCapture(this.world.parsed.capture),
+      playerInExtraction: () => this.playerInExtractionZone(),
       onRoundStart: () => this.spawnRound(),
       onRoundEnd: (winner) => {
+        // 撤离模式：玩家方夺回合时结算物资奖励
+        if (this.isExtraction && winner === "alpha") {
+          inventory.rewardExtraction(this.match.lootValue);
+        }
         useGameStore.getState().showBanner(winner === "alpha" ? "回合胜利" : "回合失败", 2600);
       },
       onMatchEnd: (winner) => {
         useGameStore.getState().endMatch(winner, this.player.kills, this.player.deaths);
+      },
+      onExtractionActivate: () => {
+        this.world.setExtractionActive(true);
+        useGameStore.getState().showBanner("撤离点已激活 · 前往撤离", 3000);
+      },
+      onLoot: (value) => {
+        // 达到 50% 提示一次
+        if (value >= this.match.lootTarget * 0.5 && value < this.match.lootTarget) {
+          useGameStore.getState().showBanner(`物资 ${value}/${this.match.lootTarget}`, 1600);
+        }
+      },
+      onExtractionProgress: () => {
+        /* 进度由 syncStore 从 snapshot 读取 */
       },
     }, this.mode);
 
@@ -103,6 +133,7 @@ export class GameScene {
     };
     this.bots.canRespawn = (team) => this.match.canRespawn(team);
     this.bots.onConsumeTicket = (team) => this.match.consumeTicket(team);
+    this.bots.extractionActive = () => this.match.extractionActive;
 
     // 显式启动首回合（此时 this.match 已赋值，spawnRound 可安全读取）
     this.match.startRound();
@@ -118,8 +149,15 @@ export class GameScene {
     const spawns = this.world.parsed.alphaSpawns;
     const s = spawns[0];
     this.player.spawn(s.x, s.z);
-    this.weapon.refill(this.op);
+    this.weapon.refill(this.weaponDef);
     this.playerDeathCharged = false;
+
+    // 重置物资与撤离点（撤离模式）
+    if (this.isExtraction) {
+      this.world.resetLoot();
+      this.world.setExtractionActive(false);
+      this.lootCollected = new Array(this.world.lootSpawns.length).fill(false);
+    }
 
     // 重置 bot 池
     this.bots.resetRound();
@@ -182,7 +220,7 @@ export class GameScene {
         if (this.player.respawnTimer <= 0 && this.match.canRespawn("alpha")) {
           const sp = this.world.parsed.alphaSpawns[0];
           this.player.spawn(sp.x, sp.z);
-          this.weapon.refill(this.op);
+          this.weapon.refill(this.weaponDef);
           this.playerDeathCharged = false;
         }
       }
@@ -190,6 +228,14 @@ export class GameScene {
       // 据点光柱
       const t = now / 1000;
       this.world.updateCaptureBeacon(t, this.match.captureOwner);
+      // 撤离点视觉 + 玩家辅助光跟随
+      this.world.updateExtractionBeacon(t, dt);
+      this.world.updatePlayerLight(this.player.position);
+
+      // 撤离模式：物资拾取检测
+      if (this.isExtraction && this.player.alive) {
+        this.checkLootPickup();
+      }
 
       // 推进对局
       this.match.update(dt);
@@ -301,6 +347,31 @@ export class GameScene {
     useGameStore.getState().setAimingAtEnemy(aiming);
   }
 
+  // 玩家是否在撤离区内（仅存活时算）
+  private playerInExtractionZone(): boolean {
+    if (!this.player.alive) return false;
+    const ex = this.world.extraction;
+    const dx = this.player.position.x - ex.x;
+    const dz = this.player.position.z - ex.z;
+    return dx * dx + dz * dz < ex.r * ex.r;
+  }
+
+  // 物资拾取：玩家靠近可见物资箱即拾取
+  private checkLootPickup() {
+    const spawns = this.world.lootSpawns;
+    const PICKUP_R2 = 2.2 * 2.2;
+    for (let i = 0; i < spawns.length; i++) {
+      if (this.lootCollected[i]) continue;
+      const dx = this.player.position.x - spawns[i].x;
+      const dz = this.player.position.z - spawns[i].z;
+      if (dx * dx + dz * dz < PICKUP_R2) {
+        this.lootCollected[i] = true;
+        this.world.hideLoot(i);
+        this.match.addLoot(spawns[i].value);
+      }
+    }
+  }
+
   private syncStore() {
     const gs = useGameStore.getState();
     const snap = this.match.snapshot();
@@ -354,6 +425,11 @@ export class GameScene {
       phaseTimer: snap.phaseTimer,
       aliveAlpha: this.bots.aliveCount("alpha") + (this.player.alive ? 1 : 0),
       aliveBravo: this.bots.aliveCount("bravo"),
+      lootValue: snap.lootValue,
+      lootTarget: snap.lootTarget,
+      extractionActive: snap.extractionActive,
+      extractionProgress: snap.extractionProgress,
+      inExtractionZone: this.playerInExtractionZone(),
     });
     gs.setRadar(enemies, allies);
     gs.decayDamageFlash(1 / 60);

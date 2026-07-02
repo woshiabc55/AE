@@ -35,7 +35,8 @@ export class Player {
     this.hp = op.maxHp;
     this.armor = op.armor;
     this.speed = op.speed;
-    this.adsFovTarget = op.adsFov;
+    // adsFov 由 Weapon 每帧通过 setAdsFov 注入，这里给一个默认值
+    this.adsFovTarget = 55;
   }
 
   // 设定瞄准 FOV 目标(干员不同倍率不同)

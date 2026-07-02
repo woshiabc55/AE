@@ -1,6 +1,6 @@
 // 游戏模式定义
 
-export type GameMode = "capture" | "tdm" | "demolition";
+export type GameMode = "capture" | "tdm" | "demolition" | "extraction";
 
 export interface ModeDef {
   id: GameMode;
@@ -66,6 +66,25 @@ export const MODES: Record<GameMode, ModeDef> = {
     hasCapture: false,
     matchTarget: 4,
     accent: "warn",
+  },
+  extraction: {
+    id: "extraction",
+    name: "搜打撤",
+    code: "EXTRACTION",
+    desc: "深入战场搜刮物资，达成目标后到撤离点撤离。阵亡则物资全失。",
+    rules: [
+      "可重生，但每次重生扣 1 张票券",
+      "拾取战场物资（弹药箱/情报/高价值）累计价值",
+      "累计价值达 100 后，撤离点激活",
+      "抵达撤离点并停留 3 秒即夺回合",
+      "票券耗尽且未撤离，对方夺回合",
+      "先夺 2 回合者获胜",
+    ],
+    tickets: 12,
+    respawn: true,
+    hasCapture: false,
+    matchTarget: 2,
+    accent: "gold",
   },
 };
 

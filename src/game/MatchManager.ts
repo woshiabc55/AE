@@ -16,20 +16,32 @@ export interface MatchSnapshot {
   captureOwner: "alpha" | "bravo" | "neutral";
   matchWinner: Team | null;
   roundWinner: Team | null;
+  // 撤离模式
+  lootValue: number;
+  lootTarget: number;
+  extractionActive: boolean;
+  extractionProgress: number; // 0..EXTRACTION_TIME 秒
+  extractionTarget: number;
 }
 
 interface MatchContext {
   alphaAlive: () => number; // 含玩家(若存活)+友军 bot
   bravoAlive: () => number;
   captureCount: () => { alpha: number; bravo: number; playerIn: boolean };
+  playerInExtraction: () => boolean; // 玩家是否在撤离区
   onRoundStart: () => void;
   onRoundEnd: (winner: Team) => void;
   onMatchEnd: (winner: Team) => void;
+  onExtractionActivate: () => void; // 撤离点激活
+  onLoot: (value: number) => void; // 拾取物资
+  onExtractionProgress: (progress: number) => void; // 撤离进度变化
 }
 
 const PREP_TIME = 3;
 const ROUND_OVER_TIME = 4;
 const CAPTURE_RATE = 14; // 每秒每人占领速率
+const EXTRACTION_TIME = 3; // 撤离需停留秒数
+const LOOT_TARGET = 100; // 撤离激活所需物资价值
 
 export class MatchManager {
   mode: GameMode;
@@ -45,11 +57,19 @@ export class MatchManager {
   matchWinner: Team | null = null;
   roundWinner: Team | null = null;
 
+  // 撤离模式状态
+  lootValue = 0;
+  lootTarget = LOOT_TARGET;
+  extractionActive = false;
+  extractionProgress = 0;
+  extractionTarget = EXTRACTION_TIME;
+
   private ctx: MatchContext;
   private matchTarget: number;
   private baseTickets: number;
   private allowRespawn: boolean;
   private hasCapture: boolean;
+  private isExtraction: boolean;
 
   constructor(ctx: MatchContext, mode: GameMode) {
     this.ctx = ctx;
@@ -59,6 +79,7 @@ export class MatchManager {
     this.baseTickets = def.tickets;
     this.allowRespawn = def.respawn;
     this.hasCapture = def.hasCapture;
+    this.isExtraction = mode === "extraction";
     this.ticketsAlpha = def.tickets;
     this.ticketsBravo = def.tickets;
     // 不在此自动 startRound——交由调用方在赋值完成后显式调用，
@@ -72,6 +93,9 @@ export class MatchManager {
     this.captureProgress = 0;
     this.captureOwner = "neutral";
     this.roundWinner = null;
+    this.lootValue = 0;
+    this.extractionActive = false;
+    this.extractionProgress = 0;
     this.phase = "prep";
     this.phaseTimer = PREP_TIME;
     this.ctx.onRoundStart();
@@ -95,6 +119,11 @@ export class MatchManager {
       captureOwner: this.captureOwner,
       matchWinner: this.matchWinner,
       roundWinner: this.roundWinner,
+      lootValue: this.lootValue,
+      lootTarget: this.lootTarget,
+      extractionActive: this.extractionActive,
+      extractionProgress: this.extractionProgress,
+      extractionTarget: this.extractionTarget,
     };
   }
 
@@ -106,6 +135,18 @@ export class MatchManager {
   canRespawn(team: Team): boolean {
     if (!this.allowRespawn) return false;
     return team === "alpha" ? this.ticketsAlpha > 0 : this.ticketsBravo > 0;
+  }
+
+  // 拾取物资（撤离模式）
+  addLoot(value: number) {
+    if (!this.isExtraction) return;
+    if (this.extractionActive) return; // 已激活后不再累计
+    this.lootValue = Math.min(this.lootTarget, this.lootValue + value);
+    this.ctx.onLoot(this.lootValue);
+    if (this.lootValue >= this.lootTarget) {
+      this.extractionActive = true;
+      this.ctx.onExtractionActivate();
+    }
   }
 
   update(dt: number) {
@@ -151,16 +192,35 @@ export class MatchManager {
       else this.captureOwner = "neutral";
     }
 
-    // 2. 回合胜负判定
+    // 2. 撤离进度（仅撤离模式且已激活）
+    if (this.isExtraction && this.extractionActive) {
+      if (this.ctx.playerInExtraction()) {
+        this.extractionProgress = Math.min(
+          this.extractionTarget,
+          this.extractionProgress + dt,
+        );
+        this.ctx.onExtractionProgress(this.extractionProgress);
+      } else {
+        // 离开撤离区：进度不衰减，但通知 UI 暂停
+        this.ctx.onExtractionProgress(this.extractionProgress);
+      }
+    }
+
+    // 3. 回合胜负判定
     let winner: Team | null = null;
     if (this.hasCapture) {
       if (this.captureProgress >= 100) winner = "alpha";
       else if (this.captureProgress <= -100) winner = "bravo";
     }
+    // 撤离成功判定
+    if (!winner && this.isExtraction && this.extractionProgress >= this.extractionTarget) {
+      winner = "alpha";
+    }
     // 票券/全灭判定（适用所有模式）
     if (!winner) {
       if (this.allowRespawn) {
         // 有重生：票券耗尽且全员阵亡
+        // 撤离模式：alpha 票券耗尽且未撤离 → bravo 胜
         if (this.ticketsAlpha <= 0 && this.ctx.alphaAlive() === 0) winner = "bravo";
         else if (this.ticketsBravo <= 0 && this.ctx.bravoAlive() === 0) winner = "alpha";
       } else {

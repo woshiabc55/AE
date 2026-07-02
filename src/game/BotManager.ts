@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { Bot, getSoldierMaterial, type BotContext } from "./Bot";
 import type { World } from "./World";
 import type { Player } from "./Player";
-import type { OperatorDef, Team } from "./operators";
+import { WEAPONS, type OperatorDef, type Team } from "./operators";
 
 interface Spark {
   sprite: THREE.Sprite;
@@ -52,6 +52,8 @@ export class BotManager {
     this.ctx = {
       world,
       capturePos: new THREE.Vector3(world.parsed.capture.x, 0, world.parsed.capture.z),
+      extractionPos: new THREE.Vector3(world.extraction.x, 0, world.extraction.z),
+      isExtractionActive: () => (this.extractionActive ? this.extractionActive() : false),
       alphaSpawns: world.parsed.alphaSpawns,
       bravoSpawns: world.parsed.bravoSpawns,
       bots: this.bots,
@@ -71,10 +73,13 @@ export class BotManager {
   // 检查该队是否还有重生票（由 MatchManager 提供）
   canRespawn: ((team: Team) => boolean) | null = null;
   onConsumeTicket: ((team: Team) => void) | null = null;
+  // 撤离点是否已激活（由 GameScene 提供，撤离模式用）
+  extractionActive: (() => boolean) | null = null;
 
   // 生成 bot
   spawnBot(team: Team, op: OperatorDef, x: number, z: number) {
-    const bot = new Bot(team, op, getSoldierMaterial(team, op.id));
+    const weapon = WEAPONS[op.defaultWeaponId];
+    const bot = new Bot(team, op, weapon, getSoldierMaterial(team, op.id));
     bot.spawnAt(x, z);
     this.bots.push(bot);
     this.group.add(bot.sprite);

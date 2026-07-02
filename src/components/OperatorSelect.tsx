@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { PixelButton } from "./PixelButton";
-import { OPERATOR_LIST, type OperatorClass, type OperatorDef } from "@/game/operators";
+import { OPERATOR_LIST, WEAPONS, type OperatorClass, type OperatorDef } from "@/game/operators";
 import { MODES } from "@/game/modes";
+import { inventory } from "@/lib/inventory";
 
 const OP_VARIANT: Record<OperatorClass, "primary" | "alpha" | "warn"> = {
   assault: "primary",
@@ -83,9 +84,7 @@ export function OperatorSelect() {
                   <Stat label="HP" value={o.maxHp} />
                   <Stat label="护甲" value={`${Math.round(o.armor * 100)}%`} />
                   <Stat label="速度" value={o.speed.toFixed(1)} />
-                  <Stat label="弹匣" value={o.magSize} />
-                  <Stat label="伤害" value={o.damage} />
-                  <Stat label="备弹" value={o.reserveAmmo} />
+                  <Stat label="武器" value={WEAPONS[inventory.equippedWeapon(o.id)].name} />
                 </div>
               </button>
             );

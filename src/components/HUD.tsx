@@ -39,6 +39,7 @@ export function HUD() {
   const modeDef = MODES[match.mode];
   const hasCapture = modeDef.hasCapture;
   const noRespawn = !modeDef.respawn;
+  const isExtraction = match.mode === "extraction";
   // 友军/敌军存活数（单命模式展示）
   const aliveAlpha = teammates.filter((t) => t.alive).length + (alive ? 1 : 0);
   // 占领进度归一到 0..1（中心为 0.5）
@@ -49,6 +50,9 @@ export function HUD() {
       : match.captureOwner === "bravo"
         ? "bg-bravo-500"
         : "bg-gold-500";
+  // 撤离模式：物资进度 + 撤离进度
+  const lootPct = Math.min(100, (match.lootValue / match.lootTarget) * 100);
+  const extractPct = Math.min(100, (match.extractionProgress / 3) * 100);
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 select-none">
@@ -96,7 +100,7 @@ export function HUD() {
             </div>
           </div>
         </div>
-        {/* 占领进度条（仅据点模式） */}
+        {/* 进度条：据点模式=占领条 / 撤离模式=物资条 / 其他=空 */}
         {hasCapture ? (
           <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
             <div className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-void-600" />
@@ -108,6 +112,16 @@ export function HUD() {
               }}
             />
           </div>
+        ) : isExtraction ? (
+          <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
+            <div
+              className={`absolute top-0 h-full transition-all ${match.extractionActive ? "bg-tac-500" : "bg-gold-500"}`}
+              style={{ left: 0, width: `${lootPct}%` }}
+            />
+            <div className="absolute inset-0 flex items-center justify-center font-pixel text-[8px] text-tac-100">
+              物资 {match.lootValue}/{match.lootTarget}
+            </div>
+          </div>
         ) : (
           <div className="mt-1 h-3 w-72" />
         )}
@@ -116,11 +130,15 @@ export function HUD() {
             ? `准备 ${Math.ceil(match.phaseTimer)}s`
             : match.phase === "roundOver"
               ? "回合结算"
-              : noRespawn
-                ? "全歼对方"
-                : hasCapture
-                  ? "据点争夺"
-                  : "击杀压制"}
+              : isExtraction
+                ? match.extractionActive
+                  ? "撤离点已激活"
+                  : "搜刮物资"
+                : noRespawn
+                  ? "全歼对方"
+                  : hasCapture
+                    ? "据点争夺"
+                    : "击杀压制"}
         </div>
       </div>
 
@@ -233,6 +251,24 @@ export function HUD() {
       {banner && (
         <div className="absolute left-1/2 bottom-24 -translate-x-1/2 text-center animate-fade-in">
           <p className="font-pixel text-xs text-tac-400 text-glow-tac">{banner}</p>
+        </div>
+      )}
+
+      {/* 撤离进度（撤离点激活后显示） */}
+      {isExtraction && match.extractionActive && alive && match.phase === "combat" && (
+        <div className="absolute left-1/2 bottom-40 -translate-x-1/2 text-center">
+          <p className={`font-pixel text-[10px] mb-1 ${match.inExtractionZone ? "text-tac-400 text-glow-tac animate-flicker" : "text-gold-400/80"}`}>
+            {match.inExtractionZone ? "正在撤离" : "返回撤离点"}
+          </p>
+          <div className="relative h-2 w-56 border border-tac-700 bg-void-900">
+            <div
+              className="absolute top-0 left-0 h-full bg-tac-500 shadow-glowTac transition-all"
+              style={{ width: `${extractPct}%` }}
+            />
+          </div>
+          <p className="font-term text-[10px] text-tac-400/60 mt-0.5">
+            {match.extractionProgress.toFixed(1)} / 3.0s
+          </p>
         </div>
       )}
 

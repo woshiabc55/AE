@@ -2,7 +2,113 @@
 
 export type OperatorClass = "assault" | "recon" | "support";
 export type Team = "alpha" | "bravo"; // alpha=友军(蓝) bravo=敌军(红)
-export type WeaponType = "ar" | "dmr" | "lmg"; // 突击步枪 / 战术步枪 / 轻机枪
+export type WeaponType = "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun";
+
+// —— 武器库定义（可序列化 ID，供仓库/联机引用）——
+export interface WeaponDef {
+  id: string; // 序列化 ID（联机同步用）
+  name: string;
+  weaponType: WeaponType;
+  tier: 1 | 2 | 3; // 等级（仓库解锁/价值）
+  magSize: number;
+  reserveAmmo: number;
+  fireDelay: number; // 射击间隔(秒)
+  damage: number;
+  baseSpread: number;
+  bloom: number;
+  bloomMax: number;
+  bloomRecover: number;
+  recoil: number;
+  recoilRecover: number;
+  adsFov: number;
+  adsSpreadMult: number;
+  moveSpreadMult: number;
+  headMult: number;
+  range: number;
+  desc: string;
+}
+
+// 武器库：每类干员有 2 把可选武器（默认 + 解锁）
+export const WEAPONS: Record<string, WeaponDef> = {
+  // —— 突击步枪 AR ——
+  ar_vk12: {
+    id: "ar_vk12", name: "VK-12 突击步枪", weaponType: "ar", tier: 1,
+    magSize: 30, reserveAmmo: 120, fireDelay: 0.11, damage: 22,
+    baseSpread: 0.010, bloom: 0.0045, bloomMax: 0.065, bloomRecover: 0.20,
+    recoil: 0.0060, recoilRecover: 0.10, adsFov: 55, adsSpreadMult: 0.30,
+    moveSpreadMult: 2.0, headMult: 2.0, range: 55,
+    desc: "均衡型突击步枪，中距稳定输出。",
+  },
+  ar_rx9: {
+    id: "ar_rx9", name: "RX-9 短突", weaponType: "ar", tier: 2,
+    magSize: 25, reserveAmmo: 100, fireDelay: 0.085, damage: 18,
+    baseSpread: 0.014, bloom: 0.0050, bloomMax: 0.075, bloomRecover: 0.22,
+    recoil: 0.0050, recoilRecover: 0.11, adsFov: 58, adsSpreadMult: 0.35,
+    moveSpreadMult: 1.6, headMult: 1.8, range: 42,
+    desc: "高射速近战型，机动性佳，远距衰减明显。",
+  },
+  // —— 战术步枪 / 精确射手 DMR ——
+  dmr_sr7: {
+    id: "dmr_sr7", name: "SR-7 战术步枪", weaponType: "dmr", tier: 1,
+    magSize: 20, reserveAmmo: 90, fireDelay: 0.16, damage: 34,
+    baseSpread: 0.005, bloom: 0.0020, bloomMax: 0.030, bloomRecover: 0.13,
+    recoil: 0.0120, recoilRecover: 0.07, adsFov: 40, adsSpreadMult: 0.18,
+    moveSpreadMult: 3.0, headMult: 2.5, range: 72,
+    desc: "高单发伤害，配瞄准镜，侧翼穿插利器。",
+  },
+  dmr_km4: {
+    id: "dmr_km4", name: "KM-4 半自动", weaponType: "dmr", tier: 2,
+    magSize: 15, reserveAmmo: 75, fireDelay: 0.13, damage: 40,
+    baseSpread: 0.006, bloom: 0.0030, bloomMax: 0.040, bloomRecover: 0.14,
+    recoil: 0.0140, recoilRecover: 0.06, adsFov: 38, adsSpreadMult: 0.20,
+    moveSpreadMult: 3.2, headMult: 2.4, range: 78,
+    desc: "更高单发伤害，射速略快，后坐力更强。",
+  },
+  // —— 轻机枪 LMG ——
+  lmg_mgx: {
+    id: "lmg_mgx", name: "MG-X 轻机枪", weaponType: "lmg", tier: 1,
+    magSize: 50, reserveAmmo: 200, fireDelay: 0.09, damage: 16,
+    baseSpread: 0.020, bloom: 0.0070, bloomMax: 0.095, bloomRecover: 0.24,
+    recoil: 0.0050, recoilRecover: 0.12, adsFov: 62, adsSpreadMult: 0.45,
+    moveSpreadMult: 2.8, headMult: 1.5, range: 45,
+    desc: "大弹匣火力压制，机动慢，担任前线据点。",
+  },
+  lmg_k24: {
+    id: "lmg_k24", name: "K-24 重管", weaponType: "lmg", tier: 2,
+    magSize: 75, reserveAmmo: 225, fireDelay: 0.10, damage: 18,
+    baseSpread: 0.018, bloom: 0.0060, bloomMax: 0.080, bloomRecover: 0.20,
+    recoil: 0.0055, recoilRecover: 0.10, adsFov: 60, adsSpreadMult: 0.42,
+    moveSpreadMult: 3.0, headMult: 1.5, range: 50,
+    desc: "超大弹匣持续压制，单发略强，最慢机动。",
+  },
+  // —— 冲锋枪 SMG（撤离模式拾取/解锁）——
+  smg_vex: {
+    id: "smg_vex", name: "VEX 微冲", weaponType: "smg", tier: 1,
+    magSize: 35, reserveAmmo: 140, fireDelay: 0.07, damage: 14,
+    baseSpread: 0.016, bloom: 0.0050, bloomMax: 0.080, bloomRecover: 0.26,
+    recoil: 0.0040, recoilRecover: 0.12, adsFov: 60, adsSpreadMult: 0.40,
+    moveSpreadMult: 1.4, headMult: 1.8, range: 32,
+    desc: "极高射速近战，移动散布小，室内清扫利器。",
+  },
+  // —— 狙击枪（撤离模式高价值拾取）——
+  sniper_lrx: {
+    id: "sniper_lrx", name: "LRX 狙击枪", weaponType: "sniper", tier: 3,
+    magSize: 5, reserveAmmo: 25, fireDelay: 1.2, damage: 95,
+    baseSpread: 0.0008, bloom: 0.0010, bloomMax: 0.010, bloomRecover: 0.08,
+    recoil: 0.0400, recoilRecover: 0.04, adsFov: 22, adsSpreadMult: 0.05,
+    moveSpreadMult: 6.0, headMult: 2.5, range: 120,
+    desc: "一击致命，必须开镜，极度依赖站位。",
+  },
+};
+
+export const WEAPON_LIST = Object.values(WEAPONS);
+
+// 干员可使用的武器 ID（按职业）
+export const OPERATOR_WEAPONS: Record<OperatorClass, string[]> = {
+  assault: ["ar_vk12", "ar_rx9", "smg_vex"],
+  recon: ["dmr_sr7", "dmr_km4", "sniper_lrx"],
+  support: ["lmg_mgx", "lmg_k24"],
+};
 
 export interface OperatorDef {
   id: OperatorClass;
@@ -11,28 +117,10 @@ export interface OperatorDef {
   maxHp: number;
   armor: number; // 0~1 减伤
   speed: number; // 移动速度
-  magSize: number; // 弹匣
-  reserveAmmo: number; // 备弹
-  fireDelay: number; // 射击间隔(秒)
-  damage: number; // 单发伤害
   spread: number; // AI 命中精度(0~1, 越高越准)
   color: string; // 阵营/职业强调色(CSS)
   desc: string;
-
-  // —— 枪械设计 ——
-  weaponName: string;
-  weaponType: WeaponType;
-  baseSpread: number; // 静止腰射首发散布(弧度)
-  bloom: number; // 每发增加散布(弧度)
-  bloomMax: number; // 最大散布(弧度)
-  bloomRecover: number; // 散布恢复速率(弧度/秒)
-  recoil: number; // 每发枪口上抬(弧度)
-  recoilRecover: number; // 后坐力恢复速率(弧度/秒)
-  adsFov: number; // 瞄准视野
-  adsSpreadMult: number; // 瞄准时散布倍率
-  moveSpreadMult: number; // 移动时散布倍率
-  headMult: number; // 爆头伤害倍率
-  range: number; // 有效射程(米，伤害衰减起点)
+  defaultWeaponId: string; // 默认装备武器 ID
 }
 
 export const OPERATORS: Record<OperatorClass, OperatorDef> = {
@@ -43,26 +131,10 @@ export const OPERATORS: Record<OperatorClass, OperatorDef> = {
     maxHp: 100,
     armor: 0.25,
     speed: 4.6,
-    magSize: 30,
-    reserveAmmo: 120,
-    fireDelay: 0.11,
-    damage: 22,
     spread: 0.78,
     color: "#4fd6c2",
     desc: "均衡型，中距稳定输出，适合大多数交战场景。",
-    weaponName: "VK-12 突击步枪",
-    weaponType: "ar",
-    baseSpread: 0.010,
-    bloom: 0.0045,
-    bloomMax: 0.065,
-    bloomRecover: 0.20,
-    recoil: 0.0060,
-    recoilRecover: 0.10,
-    adsFov: 55,
-    adsSpreadMult: 0.30,
-    moveSpreadMult: 2.0,
-    headMult: 2.0,
-    range: 55,
+    defaultWeaponId: "ar_vk12",
   },
   recon: {
     id: "recon",
@@ -71,26 +143,10 @@ export const OPERATORS: Record<OperatorClass, OperatorDef> = {
     maxHp: 80,
     armor: 0.12,
     speed: 5.4,
-    magSize: 20,
-    reserveAmmo: 90,
-    fireDelay: 0.16,
-    damage: 34,
     spread: 0.9,
     color: "#3a8cff",
     desc: "高机动、高单发伤害，血量较低，侧翼穿插利器。",
-    weaponName: "SR-7 战术步枪",
-    weaponType: "dmr",
-    baseSpread: 0.005,
-    bloom: 0.0020,
-    bloomMax: 0.030,
-    bloomRecover: 0.13,
-    recoil: 0.0120,
-    recoilRecover: 0.07,
-    adsFov: 40,
-    adsSpreadMult: 0.18,
-    moveSpreadMult: 3.0,
-    headMult: 2.5,
-    range: 72,
+    defaultWeaponId: "dmr_sr7",
   },
   support: {
     id: "support",
@@ -99,26 +155,10 @@ export const OPERATORS: Record<OperatorClass, OperatorDef> = {
     maxHp: 120,
     armor: 0.38,
     speed: 3.9,
-    magSize: 50,
-    reserveAmmo: 200,
-    fireDelay: 0.09,
-    damage: 16,
     spread: 0.66,
     color: "#ff8a3d",
     desc: "高血量厚甲、火力压制，机动最慢，担任前线据点。",
-    weaponName: "MG-X 轻机枪",
-    weaponType: "lmg",
-    baseSpread: 0.020,
-    bloom: 0.0070,
-    bloomMax: 0.095,
-    bloomRecover: 0.24,
-    recoil: 0.0050,
-    recoilRecover: 0.12,
-    adsFov: 62,
-    adsSpreadMult: 0.45,
-    moveSpreadMult: 2.8,
-    headMult: 1.5,
-    range: 45,
+    defaultWeaponId: "lmg_mgx",
   },
 };
 

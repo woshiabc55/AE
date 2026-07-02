@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { World } from "./World";
 import type { Player } from "./Player";
-import type { OperatorDef } from "./operators";
+import type { OperatorDef, WeaponDef } from "./operators";
 import { makeSoldierSprite } from "./textures";
 
 export type BotState = "patrol" | "engage" | "seekCover" | "dead";
@@ -10,6 +10,8 @@ export type BotState = "patrol" | "engage" | "seekCover" | "dead";
 export interface BotContext {
   world: World;
   capturePos: THREE.Vector3;
+  extractionPos: THREE.Vector3;
+  isExtractionActive: () => boolean; // 撤离点是否已激活
   alphaSpawns: { x: number; z: number }[];
   bravoSpawns: { x: number; z: number }[];
   bots: Bot[];
@@ -28,6 +30,7 @@ export class Bot {
   sprite: THREE.Sprite;
   team: "alpha" | "bravo";
   op: OperatorDef;
+  weapon: WeaponDef;
   pos = new THREE.Vector3();
   yaw = 0;
   hp: number;
@@ -41,9 +44,10 @@ export class Bot {
   // 巡逻目标点缓存
   private goal = new THREE.Vector3();
 
-  constructor(team: "alpha" | "bravo", op: OperatorDef, mat: THREE.SpriteMaterial) {
+  constructor(team: "alpha" | "bravo", op: OperatorDef, weapon: WeaponDef, mat: THREE.SpriteMaterial) {
     this.team = team;
     this.op = op;
+    this.weapon = weapon;
     this.hp = op.maxHp;
     this.bobPhase = Math.random() * Math.PI * 2;
     this.sprite = new THREE.Sprite(mat);
@@ -219,8 +223,14 @@ export class Bot {
   }
 
   private behavePatrol(dt: number, ctx: BotContext) {
-    // 推进到据点
-    this.moveToward(ctx.capturePos.x, ctx.capturePos.z, dt, ctx);
+    // 默认推进到据点；撤离模式激活后，敌军(bravo)转向防守撤离点
+    let tx = ctx.capturePos.x;
+    let tz = ctx.capturePos.z;
+    if (this.team === "bravo" && ctx.isExtractionActive()) {
+      tx = ctx.extractionPos.x;
+      tz = ctx.extractionPos.z;
+    }
+    this.moveToward(tx, tz, dt, ctx);
   }
 
   // 朝目标点移动(带碰撞滑动)
@@ -237,7 +247,7 @@ export class Bot {
 
   // 开火：按精度结算命中
   private fireAt(target: Bot | Player, ctx: BotContext) {
-    this.fireCooldown = this.op.fireDelay;
+    this.fireCooldown = this.weapon.fireDelay;
     const from = _v5.set(this.pos.x, 1.4, this.pos.z);
     const tx = (target as Bot).pos ? (target as Bot).pos.x : (target as Player).position.x;
     const tz = (target as Bot).pos ? (target as Bot).pos.z : (target as Player).position.z;
@@ -250,10 +260,10 @@ export class Bot {
     if (hit) {
       ctx.spawnSparks(to, 6);
       if (target instanceof Bot) {
-        const died = target.takeDamage(this.op.damage);
+        const died = target.takeDamage(this.weapon.damage);
         if (died) ctx.onBotKilledByBot(this, target);
       } else {
-        target.takeDamage(this.op.damage);
+        target.takeDamage(this.weapon.damage);
         ctx.onPlayerDamaged();
         if (!target.alive) ctx.onPlayerKilledByBot(this);
       }

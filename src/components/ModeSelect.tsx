@@ -7,16 +7,19 @@ const ACCENT_BORDER: Record<GameMode, string> = {
   capture: "border-gold-500",
   tdm: "border-bravo-500",
   demolition: "border-warn-500",
+  extraction: "border-tac-500",
 };
 const ACCENT_TEXT: Record<GameMode, string> = {
   capture: "text-gold",
   tdm: "text-bravo-400",
   demolition: "text-warn-500",
+  extraction: "text-tac-400",
 };
 const ACCENT_GLOW: Record<GameMode, string> = {
   capture: "",
   tdm: "text-glow-bravo",
   demolition: "text-glow-warn",
+  extraction: "text-glow-tac",
 };
 
 export function ModeSelect() {
@@ -39,12 +42,12 @@ export function ModeSelect() {
             选择作战模式
           </h2>
           <p className="font-term text-lg text-tac-400/60">
-            SELECT MODE · 三种战术玩法
+            SELECT MODE · 四种战术玩法
           </p>
         </div>
 
         {/* 模式卡片 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
           {MODE_LIST.map((m) => {
             const isSel = m.id === picked;
             return (
@@ -63,7 +66,9 @@ export function ModeSelect() {
                       ? { boxShadow: "0 0 18px rgba(255,59,92,0.45)" }
                       : isSel && m.id === "demolition"
                         ? { boxShadow: "0 0 18px rgba(255,138,61,0.45)" }
-                        : undefined
+                        : isSel && m.id === "extraction"
+                          ? { boxShadow: "0 0 18px rgba(79,214,194,0.45)" }
+                          : undefined
                 }
               >
                 <div className="flex items-center justify-between mb-2">

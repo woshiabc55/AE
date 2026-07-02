@@ -1,9 +1,10 @@
 import { create } from "zustand";
 import { storage, type GameSettings, type CareerStats } from "@/lib/storage";
-import { OPERATORS, type OperatorClass, type Team } from "@/game/operators";
+import { OPERATORS, WEAPONS, type OperatorClass, type Team } from "@/game/operators";
 import { MODES, type GameMode } from "@/game/modes";
+import { inventory } from "@/lib/inventory";
 
-export type GameState = "menu" | "mode" | "operator" | "playing" | "paused" | "matchEnd";
+export type GameState = "menu" | "mode" | "operator" | "inventory" | "playing" | "paused" | "matchEnd";
 
 export interface TeammateInfo {
   id: number;
@@ -26,6 +27,12 @@ export interface MatchInfo {
   phaseTimer: number;
   aliveAlpha: number; // 友军存活(含玩家)
   aliveBravo: number; // 敌军存活
+  // 撤离模式
+  lootValue: number;
+  lootTarget: number;
+  extractionActive: boolean;
+  extractionProgress: number; // 0..3 秒
+  inExtractionZone: boolean; // 玩家当前是否在撤离区内
 }
 
 interface GameStore {
@@ -101,6 +108,11 @@ const freshMatch = (mode: GameMode): MatchInfo => {
     phaseTimer: 3,
     aliveAlpha: 4,
     aliveBravo: 6,
+    lootValue: 0,
+    lootTarget: 100,
+    extractionActive: false,
+    extractionProgress: 0,
+    inExtractionZone: false,
   };
 };
 
@@ -156,7 +168,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       banner: null,
       damageFlash: 0,
       matchWinner: null,
-      weaponName: OPERATORS[op].weaponName,
+      weaponName: WEAPONS[inventory.equippedWeapon(op)].name,
     }),
 
   setPlayerStatus: (p) => set(p),

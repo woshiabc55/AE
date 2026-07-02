@@ -1,6 +1,27 @@
 import * as THREE from "three";
 import { CELL, WALL_H, parseMap, type ParsedMap } from "./maps";
-import { makeGroundTexture, makeWallTexture, makeCaptureBeacon, makeSkyTexture } from "./textures";
+import {
+  makeGroundTexture,
+  makeWallTexture,
+  makeCaptureBeacon,
+  makeExtractionBeacon,
+  makeLootTexture,
+  makeSkyTexture,
+} from "./textures";
+
+export interface LootSpawn {
+  x: number;
+  z: number;
+  tier: 1 | 2 | 3;
+  value: number;
+}
+
+// 撤离点定义
+export interface ExtractionZone {
+  x: number;
+  z: number;
+  r: number;
+}
 
 export class World {
   group = new THREE.Group();
@@ -9,11 +30,29 @@ export class World {
   rows: number;
   parsed: ParsedMap;
   fog: THREE.FogExp2;
+  extraction: ExtractionZone;
+  lootSpawns: LootSpawn[];
   private captureBeacon: THREE.Sprite;
   private captureMat: THREE.SpriteMaterial;
   private captureRing: THREE.Mesh;
   private captureVisible = true;
   private wallTex: THREE.Texture;
+
+  // 撤离点视觉
+  private extractionBeacon: THREE.Sprite;
+  private extractionMat: THREE.SpriteMaterial;
+  private extractionRing: THREE.Mesh;
+  private extractionRingMat: THREE.MeshBasicMaterial;
+  private extractionActive = false;
+  // 物资箱 sprite（与 lootSpawns 一一对应）
+  lootCrates: THREE.Sprite[] = [];
+  private lootMats: THREE.SpriteMaterial[] = [];
+  // 战术点光（用于打光增强）
+  private accentLights: THREE.PointLight[] = [];
+  private flickerLight: THREE.PointLight;
+  private flickerPhase = 0;
+
+  playerLight: THREE.PointLight;
 
   constructor(fogDensity: number) {
     const parsed = parseMap();
@@ -92,23 +131,113 @@ export class World {
     this.group.add(ring);
     this.captureRing = ring;
 
-    // 灯光：冷环境光 + 天顶方向光(日光) + 玩家辅助光
-    const ambient = new THREE.AmbientLight(0x4a5a48, 0.7);
+    // —— 撤离点 ——（右上角战术区域，远离 alpha 出生点）
+    const ex = this.cellToWorld(1, 22);
+    this.extraction = { x: ex.x, z: ex.z, r: CELL * 1.8 };
+    this.extractionMat = new THREE.SpriteMaterial({
+      map: makeExtractionBeacon(),
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      fog: true,
+      depthWrite: false,
+      opacity: 0.0, // 未激活时不可见
+    });
+    this.extractionBeacon = new THREE.Sprite(this.extractionMat);
+    this.extractionBeacon.scale.set(6, 10, 1);
+    this.extractionBeacon.position.set(this.extraction.x, 5, this.extraction.z);
+    this.group.add(this.extractionBeacon);
+    // 撤离点地面圆环（青）
+    this.extractionRingMat = new THREE.MeshBasicMaterial({
+      color: 0x4fd6c2,
+      transparent: true,
+      opacity: 0.0,
+      side: THREE.DoubleSide,
+      fog: true,
+    });
+    const exRingGeo = new THREE.RingGeometry(this.extraction.r - 0.3, this.extraction.r, 28);
+    this.extractionRing = new THREE.Mesh(exRingGeo, this.extractionRingMat);
+    this.extractionRing.rotation.x = -Math.PI / 2;
+    this.extractionRing.position.set(this.extraction.x, 0.06, this.extraction.z);
+    this.group.add(this.extractionRing);
+
+    // —— 物资箱出生点（散布全图，避开墙与据点）——
+    this.lootSpawns = this.buildLootSpawns();
+    this.lootSpawns.forEach((ls) => {
+      const mat = new THREE.SpriteMaterial({
+        map: makeLootTexture(ls.tier),
+        transparent: true,
+        fog: true,
+        depthWrite: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(1.6, 1.6, 1);
+      sp.position.set(ls.x, 0.8, ls.z);
+      this.group.add(sp);
+      this.lootCrates.push(sp);
+      this.lootMats.push(mat);
+    });
+
+    // —— 场景打光：战术暮色氛围 ——
+    // 环境光略压暗，让方向光与点光更具戏剧感
+    const ambient = new THREE.AmbientLight(0x3a4a44, 0.55);
     this.group.add(ambient);
-    const dir = new THREE.DirectionalLight(0xbfd8c8, 0.9);
-    dir.position.set(20, 40, 10);
+    // 主方向光（月光，侧顶角）
+    const dir = new THREE.DirectionalLight(0xc8d8e0, 0.85);
+    dir.position.set(-30, 50, 20);
     this.group.add(dir);
-    const hemi = new THREE.HemisphereLight(0x88a090, 0x0d1410, 0.5);
+    // 半球光（天冷地暖）
+    const hemi = new THREE.HemisphereLight(0x6a8a98, 0x141008, 0.45);
     this.group.add(hemi);
-    const playerLight = new THREE.PointLight(0x6fa0c8, 0.9, 22, 1.5);
+    // 玩家辅助光（跟随相机由 GameScene 更新位置）
+    const playerLight = new THREE.PointLight(0x8fc4e8, 1.0, 24, 1.6);
     playerLight.position.set(0, 3, 0);
     this.group.add(playerLight);
     this.playerLight = playerLight;
 
+    // 战术点光：地图四角 + 据点 + 撤离点，营造明暗对比
+    const cornerA = this.cellToWorld(1, 1); // 左上(alpha)
+    const cornerB = this.cellToWorld(1, 23); // 右上(撤离侧)
+    const cornerC = this.cellToWorld(11, 1); // 左下
+    const cornerD = this.cellToWorld(11, 23); // 右下
+    const accentDefs: { x: number; z: number; color: number; intensity: number; dist: number }[] = [
+      { x: cornerA.x, z: cornerA.z, color: 0x4a7aff, intensity: 0.7, dist: 18 }, // 蓝调(友军侧)
+      { x: cornerB.x, z: cornerB.z, color: 0x4fd6c2, intensity: 0.6, dist: 18 }, // 青调(撤离侧)
+      { x: cornerC.x, z: cornerC.z, color: 0xff8a3d, intensity: 0.55, dist: 16 }, // 暖橙
+      { x: cornerD.x, z: cornerD.z, color: 0xff3b5c, intensity: 0.5, dist: 16 }, // 红(敌方侧)
+      { x: parsed.capture.x, z: parsed.capture.z, color: 0xffd86b, intensity: 0.8, dist: 14 }, // 据点金光
+    ];
+    for (const def of accentDefs) {
+      const pl = new THREE.PointLight(def.color, def.intensity, def.dist, 1.8);
+      pl.position.set(def.x, 3.2, def.z);
+      this.group.add(pl);
+      this.accentLights.push(pl);
+    }
+    // 闪烁应急灯（撤离点上方，激活时更明显）
+    this.flickerLight = new THREE.PointLight(0x4fd6c2, 0.0, 16, 1.5);
+    this.flickerLight.position.set(this.extraction.x, 4, this.extraction.z);
+    this.group.add(this.flickerLight);
+
     void this.cellToWorld; // keep ref
   }
 
-  playerLight: THREE.PointLight;
+  // 构造物资点：固定布局，覆盖三档价值
+  private buildLootSpawns(): LootSpawn[] {
+    const cells: { r: number; c: number; tier: 1 | 2 | 3 }[] = [
+      { r: 1, c: 5, tier: 1 }, // alpha 侧弹药
+      { r: 2, c: 20, tier: 2 }, // 右上情报
+      { r: 4, c: 3, tier: 1 }, // 左下弹药
+      { r: 5, c: 8, tier: 1 }, // 据点左弹药
+      { r: 5, c: 17, tier: 2 }, // 据点右情报
+      { r: 7, c: 21, tier: 3 }, // 右下高价值
+      { r: 8, c: 6, tier: 2 }, // 左下情报
+      { r: 9, c: 16, tier: 1 }, // bravo 侧弹药
+    ];
+    return cells.map((c) => {
+      const w = this.cellToWorld(c.r, c.c);
+      const value = c.tier === 3 ? 40 : c.tier === 2 ? 25 : 12;
+      return { x: w.x, z: w.z, tier: c.tier, value };
+    });
+  }
 
   // 网格坐标 -> 世界坐标(居中)
   cellToWorld(r: number, c: number) {
@@ -120,7 +249,6 @@ export class World {
 
   // 圆形碰撞检测：检查 (x,z) 半径 r 是否撞墙
   collides(x: number, z: number, r: number): boolean {
-    // 检查周围 3x3 格
     const c = Math.floor(x / CELL + this.cols / 2);
     const rr = Math.floor(z / CELL + this.rows / 2);
     for (let dr = -1; dr <= 1; dr++) {
@@ -129,7 +257,6 @@ export class World {
         const nc = c + dc;
         if (nr < 0 || nc < 0 || nr >= this.rows || nc >= this.cols) continue;
         if (this.grid[nr][nc] !== 1) continue;
-        // AABB 与圆碰撞
         const wx = (nc - this.cols / 2 + 0.5) * CELL;
         const wz = (nr - this.rows / 2 + 0.5) * CELL;
         const dx = Math.max(Math.abs(x - wx) - CELL / 2, 0);
@@ -142,7 +269,6 @@ export class World {
 
   // 射线 vs 墙格：返回最近命中距离(无墙返回 maxDist)
   raycastWalls(origin: THREE.Vector3, dir: THREE.Vector3, maxDist: number): number {
-    // 用 DDA 风格步进
     const step = 0.5;
     for (let t = 0; t < maxDist; t += step) {
       const x = origin.x + dir.x * t;
@@ -170,10 +296,55 @@ export class World {
     this.captureRing.visible = v;
   }
 
+  // —— 撤离点激活/未激活 ——
+  setExtractionActive(active: boolean) {
+    this.extractionActive = active;
+  }
+
+  // 每帧更新撤离点视觉（激活后呼吸 + 闪烁灯）
+  updateExtractionBeacon(t: number, dt: number) {
+    if (!this.extractionActive) {
+      this.extractionMat.opacity = 0;
+      this.extractionRingMat.opacity = 0;
+      this.flickerLight.intensity = 0;
+      return;
+    }
+    const pulse = 0.55 + Math.sin(t * 3.2) * 0.35;
+    this.extractionMat.opacity = pulse;
+    this.extractionRingMat.opacity = 0.35 + Math.sin(t * 3.2) * 0.2;
+    // 应急灯闪烁
+    this.flickerPhase += dt * 12;
+    const flick = 0.5 + Math.abs(Math.sin(this.flickerPhase)) * 0.5;
+    this.flickerLight.intensity = 1.2 * flick;
+  }
+
+  // 隐藏已拾取的物资箱
+  hideLoot(index: number) {
+    const sp = this.lootCrates[index];
+    if (sp) sp.visible = false;
+  }
+
+  // 重置所有物资箱可见（回合重置时调用）
+  resetLoot() {
+    for (const sp of this.lootCrates) sp.visible = true;
+  }
+
+  // 更新玩家辅助光位置（跟随相机）
+  updatePlayerLight(pos: THREE.Vector3) {
+    this.playerLight.position.set(pos.x, pos.y + 2.4, pos.z);
+  }
+
   dispose() {
     this.wallTex.dispose();
     this.captureMat.map?.dispose();
     this.captureMat.dispose();
+    this.extractionMat.map?.dispose();
+    this.extractionMat.dispose();
+    this.extractionRingMat.dispose();
+    for (const m of this.lootMats) {
+      m.map?.dispose();
+      m.dispose();
+    }
     this.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();
