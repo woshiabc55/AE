@@ -736,6 +736,43 @@ export function makeLootTexture(tier: 1 | 2 | 3 = 1): THREE.Texture {
   return tex;
 }
 
+// 护甲包贴图（青蓝护甲板图标）
+export function makeArmorTexture(): THREE.Texture {
+  const S = 32;
+  const [cv, ctx] = makeCanvas(S);
+  ctx.clearRect(0, 0, S, S);
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, w, h);
+  };
+  // 阴影
+  rect(8, 24, 18, 3, "rgba(0,0,0,0.4)");
+  // 护甲板主体(青蓝)
+  rect(8, 10, 18, 14, "#0a2a3a");
+  rect(8, 10, 18, 1, "#1a4a5a");
+  rect(8, 23, 18, 1, "rgba(0,0,0,0.5)");
+  rect(8, 10, 1, 14, "#1a4a5a");
+  rect(25, 10, 1, 14, "rgba(0,0,0,0.5)");
+  // 护甲板分隔(模拟板块)
+  rect(8, 16, 18, 1, "#1a4a5a");
+  rect(16, 10, 1, 14, "#1a4a5a");
+  // 中央护盾图标(青)
+  rect(13, 12, 8, 8, "#0a3a4a");
+  rect(14, 13, 6, 6, "#4fd6c2");
+  rect(15, 14, 4, 4, "#bff7ee");
+  rect(16, 13, 2, 1, "#fff");
+  // 角铁
+  rect(8, 10, 2, 2, "#2a5a6a");
+  rect(24, 10, 2, 2, "#2a5a6a");
+  rect(8, 22, 2, 2, "#2a5a6a");
+  rect(24, 22, 2, 2, "#2a5a6a");
+  const tex = new THREE.CanvasTexture(cv);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // 命中粒子点
 export function makeSpark(): THREE.Texture {
   const S = 8;

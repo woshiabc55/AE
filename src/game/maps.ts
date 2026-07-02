@@ -3,10 +3,11 @@
 
 export const CELL = 4; // 单元格边长(3D 单位)
 export const WALL_H = 5; // 墙/建筑高
+export const PLATFORM_HEIGHT = 3.2; // 高台离地高度(可跳跃站上去)
 
-export type MapId = "alpha" | "industrial" | "frost" | "frontline";
+export type MapId = "alpha" | "industrial" | "frost" | "frontline" | "ridge";
 
-// 网格符号：# 墙/建筑  . 地面  A 友军基地  B 敌军基地  O 中央据点
+// 网格符号：# 墙/建筑  . 地面  A 友军基地  B 敌军基地  O 中央据点  ^ 高台(可跳跃站上去)
 
 // —— 地图 1：ALPHA 战场（原始 25x13）——
 const MAP_ALPHA_ROWS: string[] = [
@@ -91,6 +92,28 @@ const MAP_FRONTLINE_ROWS: string[] = [
   "#B....##.....#........O........#.....##....A#",
   "#B....##.....#........O........#.....##....A#",
   "#############################################",
+];
+
+// —— 地图 5：山脊据点（31x19，含高低差高台，可跳跃）——
+// 双方高地对峙 + 中央低地据点 + 两侧高台狙击位
+const MAP_RIDGE_ROWS: string[] = [
+  "###############################",
+  "#A....^^.....#......^^......B#",
+  "#A....^^.....#......^^......B#",
+  "#A....^^...........^^........#",
+  "#......^^....OOOOO....^^.....#",
+  "#......^^....OOOOO....^^.....#",
+  "#............................#",
+  "#....^^.................^^...#",
+  "#....^^.................^^...#",
+  "#....^^.................^^...#",
+  "#............................#",
+  "#......^^....OOOOO....^^.....#",
+  "#......^^....OOOOO....^^.....#",
+  "#B....^^...........^^........#",
+  "#B....^^.....#......^^......A#",
+  "#B....^^.....#......^^......A#",
+  "###############################",
 ];
 
 export interface MapDef {
@@ -181,6 +204,23 @@ export const MAPS: Record<MapId, MapDef> = {
     temperature: "temperate",
     groundTint: "#10160f",
   },
+  ridge: {
+    id: "ridge",
+    name: "山脊据点",
+    code: "RIDGE OUTPOST",
+    desc: "高低差地形，两侧高台狙击位，中央低地据点，可跳跃攀上高台。",
+    rows: MAP_RIDGE_ROWS,
+    fogColor: 0x0e1a14,
+    skyTop: "#0a140e",
+    skyMid: "#141e16",
+    skyBot: "#1c2a1e",
+    accent: "gold",
+    fogDensityMult: 1.05,
+    ambientTint: 0x3a4a3a,
+    isNight: false,
+    temperature: "temperate",
+    groundTint: "#141a10",
+  },
 };
 
 export const MAP_LIST = Object.values(MAPS);
@@ -194,6 +234,7 @@ export interface ParsedMap {
   capture: { x: number; z: number; r: number }; // 据点中心 + 半径
   halfW: number;
   halfH: number;
+  platforms: { r: number; c: number }[]; // 高台格子坐标(玩家可站上去)
 }
 
 export function parseMap(mapId: MapId = "alpha"): ParsedMap {
@@ -203,6 +244,7 @@ export function parseMap(mapId: MapId = "alpha"): ParsedMap {
   const grid: number[][] = [];
   const alphaSpawns: { x: number; z: number }[] = [];
   const bravoSpawns: { x: number; z: number }[] = [];
+  const platforms: { r: number; c: number }[] = [];
   let capR = 0;
   let capC = 0;
   let capCount = 0;
@@ -220,6 +262,7 @@ export function parseMap(mapId: MapId = "alpha"): ParsedMap {
         capC += c;
         capCount++;
       }
+      if (ch === "^") platforms.push({ r, c }); // 高台标记
     }
   }
   const capCenter =
@@ -236,6 +279,7 @@ export function parseMap(mapId: MapId = "alpha"): ParsedMap {
     capture: { x: capCenter.x, z: capCenter.z, r: CELL * 2.2 },
     halfW: (cols * CELL) / 2,
     halfH: (rows * CELL) / 2,
+    platforms,
   };
 }
 

@@ -128,6 +128,9 @@ export function MainMenu() {
             <PixelButton variant="ghost" onClick={() => goTo("architecture")}>
               框架设计图
             </PixelButton>
+            <PixelButton variant="ghost" onClick={() => goTo("assets")}>
+              SVG 资产库
+            </PixelButton>
             <PixelButton variant="ghost" onClick={() => setShowCareer(true)}>
               生涯档案
             </PixelButton>

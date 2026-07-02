@@ -7,6 +7,7 @@ import { Gunsmith } from "@/components/Gunsmith";
 import { Operations } from "@/components/Operations";
 import { Shop } from "@/components/Shop";
 import { Architecture } from "@/components/Architecture";
+import { AssetLibrary } from "@/components/AssetLibrary";
 import { GameCanvas } from "@/components/GameCanvas";
 import { ResultScreen } from "@/components/ResultScreen";
 
@@ -23,6 +24,7 @@ export default function App() {
       {gameState === "operations" && <Operations />}
       {gameState === "shop" && <Shop />}
       {gameState === "architecture" && <Architecture />}
+      {gameState === "assets" && <AssetLibrary />}
       {(gameState === "playing" || gameState === "paused") && <GameCanvas />}
       {gameState === "matchEnd" && <ResultScreen />}
     </div>

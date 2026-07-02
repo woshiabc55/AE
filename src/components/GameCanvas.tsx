@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { GameScene } from "@/game/GameScene";
 import { useGameStore } from "@/store/useGameStore";
 import { HUD } from "./HUD";
+import { StatusPanel } from "./StatusPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { PixelButton } from "./PixelButton";
 
@@ -50,6 +51,8 @@ export function GameCanvas() {
 
       {/* HUD（仅游玩中显示） */}
       {gameState === "playing" && <HUD />}
+      {/* 局内状态浮游面板（Tab 唤出） */}
+      {gameState === "playing" && <StatusPanel />}
 
       {/* 点击锁定提示 */}
       {gameState === "playing" && !locked && (

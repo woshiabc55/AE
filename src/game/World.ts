@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CELL, WALL_H, parseMap, MAPS, type MapId, type ParsedMap } from "./maps";
+import { CELL, WALL_H, PLATFORM_HEIGHT, parseMap, MAPS, type MapId, type ParsedMap } from "./maps";
 import {
   makeGroundTexture,
   makeWallTexture,
@@ -7,6 +7,7 @@ import {
   makeExtractionBeacon,
   makeLootTexture,
   makeSkyTexture,
+  makeArmorTexture,
 } from "./textures";
 
 export interface LootSpawn {
@@ -14,6 +15,13 @@ export interface LootSpawn {
   z: number;
   tier: 1 | 2 | 3;
   value: number;
+}
+
+// 护甲包出生点
+export interface ArmorSpawn {
+  x: number;
+  z: number;
+  amount: number; // 补充护甲值
 }
 
 // 撤离点定义
@@ -47,6 +55,13 @@ export class World {
   // 物资箱 sprite（与 lootSpawns 一一对应）
   lootCrates: THREE.Sprite[] = [];
   private lootMats: THREE.SpriteMaterial[] = [];
+  // 护甲包
+  armorSpawns: ArmorSpawn[] = [];
+  armorCrates: THREE.Sprite[] = [];
+  private armorMats: THREE.SpriteMaterial[] = [];
+  private armorCollected: boolean[] = [];
+  // 高台（高低差地形）：世界坐标集合，用于快速查询
+  private platformSet: Set<string> = new Set();
   // 战术点光（用于打光增强）
   private accentLights: THREE.PointLight[] = [];
   private flickerLight: THREE.PointLight;
@@ -185,6 +200,41 @@ export class World {
       this.lootMats.push(mat);
     });
 
+    // —— 护甲包出生点（散布，补充护甲值）——
+    this.armorSpawns = this.buildArmorSpawns();
+    this.armorSpawns.forEach((as) => {
+      const mat = new THREE.SpriteMaterial({
+        map: makeArmorTexture(),
+        transparent: true,
+        fog: true,
+        depthWrite: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(1.4, 1.4, 1);
+      sp.position.set(as.x, 0.7, as.z);
+      this.group.add(sp);
+      this.armorCrates.push(sp);
+      this.armorMats.push(mat);
+      this.armorCollected.push(false);
+    });
+
+    // —— 高台（高低差地形）：用 InstancedMesh 渲染可站立的高台板块 ——
+    const platformGeo = new THREE.BoxGeometry(CELL, PLATFORM_HEIGHT, CELL);
+    const platformMat = new THREE.MeshLambertMaterial({ map: this.wallTex, color: 0x9aa89a });
+    const platformCells = parsed.platforms.map((p) => this.cellToWorld(p.r, p.c));
+    if (platformCells.length > 0) {
+      const platforms = new THREE.InstancedMesh(platformGeo, platformMat, platformCells.length);
+      const pm = new THREE.Matrix4();
+      platformCells.forEach((w, i) => {
+        pm.makeTranslation(w.x, PLATFORM_HEIGHT / 2, w.z);
+        platforms.setMatrixAt(i, pm);
+      });
+      platforms.instanceMatrix.needsUpdate = true;
+      this.group.add(platforms);
+    }
+    // 缓存高台世界坐标集合（用于 isOnPlatform 快速查询）
+    this.platformSet = new Set(platformCells.map((w) => `${w.x.toFixed(1)},${w.z.toFixed(1)}`));
+
     // —— 场景打光：战术暮色氛围（按地图特性调整）——
     // 环境光：夜战地图更暗，色调按地图 ambientTint
     const ambientIntensity = mapDef.isNight ? 0.32 : 0.55;
@@ -263,6 +313,39 @@ export class World {
     });
   }
 
+  // 构建护甲包出生点：散布于地图，每包补充 40 护甲
+  private buildArmorSpawns(): ArmorSpawn[] {
+    const R = this.rows;
+    const C = this.cols;
+    const cells = [
+      { rF: 0.2, cF: 0.5 },
+      { rF: 0.5, cF: 0.2 },
+      { rF: 0.5, cF: 0.8 },
+      { rF: 0.8, cF: 0.5 },
+      ...(C > 30 ? [{ rF: 0.35, cF: 0.65 }, { rF: 0.65, cF: 0.35 }] : []),
+    ];
+    return cells.map((c) => {
+      const r = Math.floor(c.rF * R);
+      const col = Math.floor(c.cF * C);
+      const w = this.cellToWorld(r, col);
+      return { x: w.x, z: w.z, amount: 40 };
+    });
+  }
+
+  // 标记护甲包已拾取
+  collectArmor(index: number) {
+    if (this.armorCollected[index]) return false;
+    this.armorCollected[index] = true;
+    this.armorCrates[index].visible = false;
+    return true;
+  }
+
+  // 重置护甲包（回合重置）
+  resetArmor() {
+    this.armorCollected.fill(false);
+    for (const sp of this.armorCrates) sp.visible = true;
+  }
+
   // 网格坐标 -> 世界坐标(居中)
   cellToWorld(r: number, c: number) {
     return {
@@ -286,6 +369,26 @@ export class World {
         const dx = Math.max(Math.abs(x - wx) - CELL / 2, 0);
         const dz = Math.max(Math.abs(z - wz) - CELL / 2, 0);
         if (dx * dx + dz * dz < r * r) return true;
+      }
+    }
+    return false;
+  }
+
+  // 查询 (x,z) 是否在高台上方（玩家可站上去）
+  isOnPlatform(x: number, z: number): boolean {
+    // 检查周围 4 个高台格子是否覆盖该点
+    const c = Math.floor(x / CELL + this.cols / 2);
+    const r = Math.floor(z / CELL + this.rows / 2);
+    for (let dr = 0; dr <= 0; dr++) {
+      for (let dc = 0; dc <= 0; dc++) {
+        const nr = r + dr;
+        const nc = c + dc;
+        const wx = (nc - this.cols / 2 + 0.5) * CELL;
+        const wz = (nr - this.rows / 2 + 0.5) * CELL;
+        if (this.platformSet.has(`${wx.toFixed(1)},${wz.toFixed(1)}`)) {
+          // 检查点是否在该格子范围内
+          if (Math.abs(x - wx) < CELL / 2 && Math.abs(z - wz) < CELL / 2) return true;
+        }
       }
     }
     return false;
@@ -366,6 +469,10 @@ export class World {
     this.extractionMat.dispose();
     this.extractionRingMat.dispose();
     for (const m of this.lootMats) {
+      m.map?.dispose();
+      m.dispose();
+    }
+    for (const m of this.armorMats) {
       m.map?.dispose();
       m.dispose();
     }

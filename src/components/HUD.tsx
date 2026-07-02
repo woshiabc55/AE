@@ -11,6 +11,8 @@ const OP_LABEL: Record<string, string> = {
 export function HUD() {
   const hp = useGameStore((s) => s.hp);
   const maxHp = useGameStore((s) => s.maxHp);
+  const armorPoints = useGameStore((s) => s.armorPoints);
+  const maxArmor = useGameStore((s) => s.maxArmor);
   const ammo = useGameStore((s) => s.ammo);
   const magSize = useGameStore((s) => s.magSize);
   const reserveAmmo = useGameStore((s) => s.reserveAmmo);
@@ -32,6 +34,7 @@ export function HUD() {
 
   const hpPct = Math.max(0, (hp / maxHp) * 100);
   const hpLow = hpPct <= 30;
+  const armorPct = maxArmor > 0 ? Math.max(0, (armorPoints / maxArmor) * 100) : 0;
   const now = Date.now();
   const showHit = now - hitMarker < 180;
   const showKill = now - killMarker < 900;
@@ -295,6 +298,19 @@ export function HUD() {
             style={{ width: `${hpPct}%` }}
           />
         </div>
+        {/* 护甲条 */}
+        <div className="flex items-center gap-2 mb-1 mt-1.5">
+          <span className={`font-pixel text-[9px] ${armorPoints <= 0 ? "text-void-600" : "text-alpha-400"}`}>
+            ARMOR
+          </span>
+          <span className="font-term text-base text-alpha-400/70 ml-auto">{Math.round(armorPoints)}/{maxArmor}</span>
+        </div>
+        <div className="h-2 w-full border border-void-600 bg-void-900">
+          <div
+            className="h-full bg-alpha-500 transition-all"
+            style={{ width: `${armorPct}%`, opacity: armorPoints <= 0 ? 0.3 : 1 }}
+          />
+        </div>
       </div>
 
       {/* 右下：弹药 + 小地图 */}
@@ -316,7 +332,7 @@ export function HUD() {
               </span>
             </div>
           )}
-          <div className="font-pixel text-[8px] text-tac-400/50 mt-1">{magSize} MAG · R 装弹 · 右键瞄准</div>
+          <div className="font-pixel text-[8px] text-tac-400/50 mt-1">{magSize} MAG · R 装弹 · 空格跳跃 · Tab 状态</div>
         </div>
       </div>
 

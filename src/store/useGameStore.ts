@@ -5,7 +5,7 @@ import { MODES, type GameMode } from "@/game/modes";
 import { type MapId } from "@/game/maps";
 import { inventory } from "@/lib/inventory";
 
-export type GameState = "menu" | "mode" | "operator" | "inventory" | "gunsmith" | "operations" | "shop" | "architecture" | "playing" | "paused" | "matchEnd";
+export type GameState = "menu" | "mode" | "operator" | "inventory" | "gunsmith" | "operations" | "shop" | "architecture" | "assets" | "playing" | "paused" | "matchEnd";
 
 export interface TeammateInfo {
   id: number;
@@ -55,6 +55,8 @@ interface GameStore {
   hp: number;
   maxHp: number;
   armor: number;
+  armorPoints: number; // 当前护甲值(可消耗)
+  maxArmor: number; // 最大护甲值
   ammo: number;
   magSize: number;
   reserveAmmo: number;
@@ -66,6 +68,8 @@ interface GameStore {
   sprinting: boolean;
   ads: boolean; // 右键瞄准中
   weaponName: string; // 当前武器名
+  // 局内状态面板开关(Tab 键)
+  showStatusPanel: boolean;
   // 受伤/命中反馈
   damageFlash: number;
   hitMarker: number; // 时间戳
@@ -89,7 +93,7 @@ interface GameStore {
   selectMap: (m: MapId) => void;
   goTo: (s: GameState) => void;
   startMatch: (op: OperatorClass, mode: GameMode) => void;
-  setPlayerStatus: (p: Partial<Pick<GameStore, "hp" | "maxHp" | "armor" | "ammo" | "magSize" | "reserveAmmo" | "reloading" | "kills" | "deaths" | "alive" | "respawnTimer" | "sprinting" | "ads" | "weaponName">>) => void;
+  setPlayerStatus: (p: Partial<Pick<GameStore, "hp" | "maxHp" | "armor" | "armorPoints" | "maxArmor" | "ammo" | "magSize" | "reserveAmmo" | "reloading" | "kills" | "deaths" | "alive" | "respawnTimer" | "sprinting" | "ads" | "weaponName">>) => void;
   setDamageFlash: (v: number) => void;
   setHitMarker: (t: number) => void;
   setKillMarker: (t: number) => void;
@@ -102,6 +106,8 @@ interface GameStore {
   endMatch: (winner: Team, kills: number, deaths: number) => void;
   pause: () => void;
   resume: () => void;
+  setStatusPanel: (v: boolean) => void;
+  toggleStatusPanel: () => void;
 }
 
 const freshMatch = (mode: GameMode): MatchInfo => {
@@ -143,6 +149,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   hp: 100,
   maxHp: 100,
   armor: 0.25,
+  armorPoints: 75,
+  maxArmor: 75,
   ammo: 30,
   magSize: 30,
   reserveAmmo: 120,
@@ -154,6 +162,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   sprinting: false,
   ads: false,
   weaponName: "VK-12 突击步枪",
+  showStatusPanel: false,
   damageFlash: 0,
   hitMarker: 0,
   killMarker: 0,
@@ -233,6 +242,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   resume: () => {
     if (get().gameState === "paused") set({ gameState: "playing" });
   },
+  setStatusPanel: (v) => set({ showStatusPanel: v }),
+  toggleStatusPanel: () => set((s) => ({ showStatusPanel: !s.showStatusPanel })),
 }));
 
 export { DEFAULT_SETTINGS } from "@/lib/storage";

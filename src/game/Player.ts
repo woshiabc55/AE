@@ -2,10 +2,13 @@ import * as THREE from "three";
 import type { Input } from "./Input";
 import type { World } from "./World";
 import type { OperatorDef } from "./operators";
+import { PLATFORM_HEIGHT } from "./maps";
 
 const EYE_H = 1.7;
 const SPRINT_MULT = 1.5;
 const ACCEL = 12;
+const GRAVITY = 22; // 重力加速度
+const JUMP_VEL = 7.2; // 起跳初速度
 
 export class Player {
   position = new THREE.Vector3();
@@ -13,7 +16,9 @@ export class Player {
   pitch = 0;
   hp: number;
   maxHp: number;
-  armor: number;
+  armor: number; // 减伤系数(0~1)，由干员职业决定，保留用于计算
+  armorPoints: number; // 当前护甲值(可消耗)
+  maxArmor: number; // 最大护甲值
   speed: number;
   alive = true;
   respawnTimer = 0;
@@ -23,17 +28,25 @@ export class Player {
   private bobPhase = 0;
   private velX = 0;
   private velZ = 0;
+  private velY = 0; // 垂直速度(跳跃/重力)
+  private onGround = true; // 是否在地面上(可跳跃)
+  private groundY = EYE_H; // 当前脚下地面高度(含高台)
   private smoothDX = 0;
   private smoothDY = 0;
   private shake = 0;
   private curFov = 75;
   private adsFovTarget = 75; // 瞄准 FOV(由 Weapon 设定)
   isSprinting = false;
+  // 只读访问器：供外部（音效等）读取地面状态
+  get isOnGround() { return this.onGround; }
 
   constructor(private camera: THREE.PerspectiveCamera, op: OperatorDef) {
     this.maxHp = op.maxHp;
     this.hp = op.maxHp;
     this.armor = op.armor;
+    // 护甲值：根据职业减伤系数映射（突击50/侦察35/支援75）
+    this.maxArmor = Math.round(50 + op.armor * 100);
+    this.armorPoints = this.maxArmor;
     this.speed = op.speed;
     // adsFov 由 Weapon 每帧通过 setAdsFov 注入，这里给一个默认值
     this.adsFovTarget = 55;
@@ -49,13 +62,25 @@ export class Player {
     this.yaw = 0;
     this.pitch = 0;
     this.hp = this.maxHp;
+    this.armorPoints = this.maxArmor;
     this.alive = true;
     this.respawnTimer = 0;
     this.velX = 0;
     this.velZ = 0;
+    this.velY = 0;
+    this.onGround = true;
+    this.groundY = EYE_H;
     this.shake = 0;
     this.curFov = 75;
     this.syncCamera();
+  }
+
+  // 补充护甲（拾取护甲包），返回实际补充量
+  addArmor(amount: number): number {
+    if (!this.alive) return 0;
+    const before = this.armorPoints;
+    this.armorPoints = Math.min(this.maxArmor, this.armorPoints + amount);
+    return this.armorPoints - before;
   }
 
   addShake(amount: number) {
@@ -64,8 +89,16 @@ export class Player {
 
   takeDamage(amount: number): boolean {
     if (!this.alive) return false;
-    const dmg = amount * (1 - this.armor);
-    this.hp = Math.max(0, this.hp - dmg);
+    // 护甲优先吸收伤害：护甲减伤系数决定护甲吸收比例
+    // 有护甲时：护甲吸收 amount*armor 的伤害，剩余穿透到 HP
+    let dmgToHp = amount;
+    if (this.armorPoints > 0) {
+      const absorb = amount * this.armor; // 护甲吸收比例
+      const armorDmg = Math.min(this.armorPoints, absorb);
+      this.armorPoints -= armorDmg;
+      dmgToHp = amount - armorDmg; // 穿透到 HP 的伤害
+    }
+    this.hp = Math.max(0, this.hp - dmgToHp);
     this.addShake(0.5);
     if (this.hp <= 0) {
       this.alive = false;
@@ -126,12 +159,45 @@ export class Player {
     if (!world.collides(this.position.x, nz, RADIUS)) this.position.z = nz;
     else this.velZ *= 0.2;
 
+    // —— 垂直物理：跳跃 + 重力 + 高台支撑 ——
+    // 查询当前脚下地面高度（含高台）
+    const onPlatform = world.isOnPlatform(this.position.x, this.position.z);
+    const targetGroundY = onPlatform ? EYE_H + PLATFORM_HEIGHT : EYE_H;
+    // 跳跃输入（仅地面时）
+    if (this.onGround && input.isDown("Space")) {
+      this.velY = JUMP_VEL;
+      this.onGround = false;
+    }
+    if (!this.onGround) {
+      this.velY -= GRAVITY * dt;
+      this.position.y += this.velY * dt;
+      // 落地检测
+      if (this.position.y <= targetGroundY) {
+        this.position.y = targetGroundY;
+        this.velY = 0;
+        this.onGround = true;
+      }
+    } else {
+      // 在地面：跟随高台高度（走上高台/走下高台）
+      if (Math.abs(this.position.y - targetGroundY) > 0.02) {
+        // 走下高台：直接坠落
+        if (targetGroundY < this.position.y) {
+          this.onGround = false;
+          this.velY = 0;
+        } else {
+          this.position.y = targetGroundY;
+        }
+      }
+      this.groundY = targetGroundY;
+    }
+
     const bobSpeed = this.isSprinting ? 13 : 9;
-    if (moving) this.bobPhase += dt * bobSpeed;
+    if (moving && this.onGround) this.bobPhase += dt * bobSpeed;
     const curSpeed = Math.hypot(this.velX, this.velZ);
     const bobScale = Math.min(1, curSpeed / this.speed);
-    const bob = moving ? Math.sin(this.bobPhase) * 0.06 * bobScale : Math.sin(this.bobPhase) * 0.02;
-    this.position.y = EYE_H + bob;
+    const bob = (moving && this.onGround) ? Math.sin(this.bobPhase) * 0.06 * bobScale : (this.onGround ? Math.sin(this.bobPhase) * 0.02 : 0);
+    // y = 地面高度 + 摇晃（跳跃时 y 已含垂直位移）
+    if (this.onGround) this.position.y = targetGroundY + bob;
 
     this.shake = Math.max(0, this.shake - dt * 2.2);
     this.syncCamera(recoilPitch);

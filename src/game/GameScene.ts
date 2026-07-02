@@ -11,6 +11,9 @@ import { OPERATORS, WEAPONS, type OperatorClass, type WeaponDef } from "./operat
 import { MODES, type GameMode } from "./modes";
 import { MAPS, type MapId } from "./maps";
 import { applyAttachments } from "./attachments";
+import { makeMuzzleFlashWithEffect } from "./textures";
+import type { EffectDef } from "./skins";
+import { audio, shootSoundForWeapon } from "./audio";
 import { useGameStore } from "@/store/useGameStore";
 import { inventory } from "@/lib/inventory";
 import type { OpType } from "@/game/operations";
@@ -41,6 +44,9 @@ export class GameScene {
   private mode: GameMode;
   private mapId: MapId;
   private weaponDef: WeaponDef;
+  // 商城：已装备特效（子弹轨道/枪口火光用）
+  private equippedEffect: EffectDef | null = null;
+  private muzzleTex: THREE.Texture | null = null;
   // 玩家重生票已扣除标记
   private playerDeathCharged = false;
   // 物资拾取状态（与 world.lootSpawns 一一对应）
@@ -48,6 +54,12 @@ export class GameScene {
   private isExtraction = false;
   private isRange = false;
   private targets: TargetManager | null = null;
+  // 音效：追踪玩家地面状态(用于跳跃/落地音) + 装弹触发 + 脚步节流
+  private prevOnGround = true;
+  private prevReloading = false;
+  private footstepAccum = 0;
+  private audioInited = false;
+  private prevCaptureOwner: "alpha" | "bravo" | "neutral" = "neutral";
   public onLockChange?: (locked: boolean) => void;
 
   constructor(container: HTMLElement, opClass: OperatorClass, mode: GameMode, mapId: MapId = "alpha") {
@@ -63,12 +75,22 @@ export class GameScene {
       if (!locked && gs.gameState === "playing") gs.pause();
       if (locked && gs.gameState === "paused") gs.resume();
     };
+    // Tab 键：切换局内状态浮游面板
+    this.handleTabKey = (e: KeyboardEvent) => {
+      if (e.code === "Tab" && useGameStore.getState().gameState === "playing") {
+        e.preventDefault();
+        useGameStore.getState().toggleStatusPanel();
+      }
+    };
+    window.addEventListener("keydown", this.handleTabKey);
 
     this.op = OPERATORS[opClass];
     this.mode = mode;
     this.mapId = mapId;
     this.isExtraction = mode === "extraction";
     this.isRange = mode === "range";
+    // 音效：应用设置（开关/音量）
+    audio.setEnabled(store.settings.sound);
     // 从仓库读取该干员已装备武器 + 配件配置（联机时由服务端下发 loadout）
     const weaponId = inventory.equippedWeapon(opClass);
     const baseDef = WEAPONS[weaponId];
@@ -77,6 +99,8 @@ export class GameScene {
     // 商城：读取已装备的皮肤调色板 + 特效
     const skin = inventory.getEquippedSkin();
     const effect = inventory.getEquippedEffect();
+    this.equippedEffect = effect;
+    this.muzzleTex = makeMuzzleFlashWithEffect(effect);
     this.world = new World(store.settings.fogDensity, mapId);
     // 非据点模式隐藏据点光柱与占领环
     if (!MODES[mode].hasCapture) {
@@ -159,6 +183,8 @@ export class GameScene {
     };
     this.bots.onPlayerHit = () => {
       useGameStore.getState().setDamageFlash(1);
+      // 音效：玩家受伤
+      audio.play("damage");
     };
     this.bots.canRespawn = (team) => this.match.canRespawn(team);
     this.bots.onConsumeTicket = (team) => this.match.consumeTicket(team);
@@ -187,6 +213,8 @@ export class GameScene {
       this.world.setExtractionActive(false);
       this.lootCollected = new Array(this.world.lootSpawns.length).fill(false);
     }
+    // 重置护甲包（所有模式）
+    this.world.resetArmor();
 
     // 靶场模式：仅重置靶标，不生成 bot
     if (this.isRange) {
@@ -280,7 +308,37 @@ export class GameScene {
       this.player.setAdsFov(this.weapon.adsFov);
       this.player.update(dt, this.input, this.world, aiming, this.weapon.recoilPitch, this.weapon.recoilYaw);
       const moving = this.input.getMove().x !== 0 || this.input.getMove().z !== 0;
+      // 音效：脚步声（移动 + 在地面时按节奏触发）
+      if (this.player.alive && moving && this.player.isOnGround && !this.player.isSprinting) {
+        this.footstepAccum += dt;
+        if (this.footstepAccum >= 0.42) {
+          this.footstepAccum = 0;
+          audio.play("footstep");
+        }
+      } else if (this.player.alive && moving && this.player.isSprinting) {
+        this.footstepAccum += dt;
+        if (this.footstepAccum >= 0.30) {
+          this.footstepAccum = 0;
+          audio.play("footstep");
+        }
+      } else {
+        this.footstepAccum = 0;
+      }
       this.weapon.update(dt, moving, this.player.isSprinting, aiming);
+
+      // 音效：跳跃起跳（onGround: true→false 且非坠落下台）+ 落地（false→true）
+      const curOnGround = this.player.isOnGround;
+      if (this.prevOnGround && !curOnGround) {
+        audio.play("jump");
+      } else if (!this.prevOnGround && curOnGround) {
+        audio.play("land");
+      }
+      this.prevOnGround = curOnGround;
+      // 音效：装弹开始（边缘触发，避免循环播放）
+      if (!this.prevReloading && this.weapon.reloadingNow) {
+        audio.play("reload");
+      }
+      this.prevReloading = this.weapon.reloadingNow;
 
       // 大规模 Agent 更新（prep 阶段也更新，仅移动不开火由 bot 内部火冷却控制）
       this.bots.update(dt);
@@ -338,6 +396,8 @@ export class GameScene {
       if (this.weapon.ammo <= 0) this.weapon.startReload();
       return;
     }
+    // 音效：开火（按武器类型映射）
+    audio.play(shootSoundForWeapon(this.weaponDef.weaponType));
     this.player.addShake(0.18);
     gs.setPlayerStatus({ ammo: this.weapon.ammo, reserveAmmo: this.weapon.reserveAmmo });
 
@@ -375,6 +435,8 @@ export class GameScene {
         this.showTracer(_origin, _end, true);
         this.targets.registerHit(hitT.target, hitT.hitY, hitT.isHead);
         gs.setHitMarker(performance.now());
+        // 音效：命中/爆头
+        audio.play(hitT.isHead ? "headshot" : "hit");
         if (hitT.isHead) gs.setKillMarker(performance.now());
       } else {
         _end.copy(_origin).addScaledVector(_dir, Math.min(wallDist, range));
@@ -398,6 +460,12 @@ export class GameScene {
       const dmg = isHead ? this.weapon.damage * this.weapon.headMult : this.weapon.damage;
       const died = hitBot.takeDamage(dmg);
       gs.setHitMarker(performance.now());
+      // 音效：命中/爆头/击杀
+      if (died) {
+        audio.play("kill");
+      } else {
+        audio.play(isHead ? "headshot" : "hit");
+      }
       if (isHead) {
         // 爆头额外反馈：更亮的命中标记
         gs.setKillMarker(performance.now());
@@ -422,24 +490,77 @@ export class GameScene {
     // 起点偏移到枪口(相机局部)
     _barrel.set(0.3, -0.1, -0.6);
     this.camera.localToWorld(_barrel);
-    // 用 BotManager 的 tracer 系统（通过一个轻量线）
-    const geo = new THREE.BufferGeometry().setFromPoints([_barrel.clone(), to.clone()]);
-    const mat = new THREE.LineBasicMaterial({
-      color: hit ? 0xffe48a : 0x8a8a8a,
+    const start = _barrel.clone();
+    const end = to.clone();
+    // 子弹轨道特效：双层发光线 + 命中点光斑
+    // 外层粗线(光晕) + 内层细线(弹芯)，颜色按特效配置
+    const effect = this.equippedEffect;
+    const coreColor = hit ? 0xffe48a : 0xaaaaaa;
+    const glowColor = hit ? effect?.muzzle.mid.replace(/rgba?\(([^)]+)\)/, "") : 0x6a6a6a;
+    // 解析 effect spark 颜色为 hex（若可用）
+    let trailColor = 0xffe48a;
+    if (effect) {
+      const m = effect.spark.match(/#([0-9a-f]{6})/i);
+      if (m) trailColor = parseInt(m[1], 16);
+    }
+    // 外层光晕线（粗、半透明、加色混合）
+    const glowGeo = new THREE.BufferGeometry().setFromPoints([start, end]);
+    const glowMat = new THREE.LineBasicMaterial({
+      color: hit ? trailColor : 0x6a6a6a,
+      transparent: true,
+      opacity: hit ? 0.4 : 0.2,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      linewidth: 2,
+    });
+    const glowLine = new THREE.Line(glowGeo, glowMat);
+    glowLine.renderOrder = 997;
+    this.scene.add(glowLine);
+    // 内层弹芯线（细、亮）
+    const coreGeo = new THREE.BufferGeometry().setFromPoints([start, end]);
+    const coreMat = new THREE.LineBasicMaterial({
+      color: coreColor,
       transparent: true,
       opacity: hit ? 0.95 : 0.5,
       blending: THREE.AdditiveBlending,
       fog: false,
     });
-    const line = new THREE.Line(geo, mat);
-    line.renderOrder = 998;
-    this.scene.add(line);
+    const coreLine = new THREE.Line(coreGeo, coreMat);
+    coreLine.renderOrder = 998;
+    this.scene.add(coreLine);
+    // 命中点光斑（命中时在落点生成短暂发光点）
+    let impactSprite: THREE.Sprite | null = null;
+    let impactMat: THREE.SpriteMaterial | null = null;
+    if (hit) {
+      impactMat = new THREE.SpriteMaterial({
+        map: this.muzzleTex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+        depthTest: false,
+        depthWrite: false,
+        opacity: 0.9,
+      });
+      impactSprite = new THREE.Sprite(impactMat);
+      impactSprite.scale.set(0.6, 0.6, 1);
+      impactSprite.position.copy(end);
+      impactSprite.renderOrder = 999;
+      this.scene.add(impactSprite);
+    }
+    // 渐隐消失
     setTimeout(() => {
-      this.scene.remove(line);
-      geo.dispose();
-      mat.dispose();
-    }, 70);
+      this.scene.remove(glowLine, coreLine);
+      glowGeo.dispose();
+      glowMat.dispose();
+      coreGeo.dispose();
+      coreMat.dispose();
+      if (impactSprite && impactMat) {
+        this.scene.remove(impactSprite);
+        impactMat.dispose();
+      }
+    }, 90);
     void from;
+    void glowColor;
   }
 
   private updateAim() {
@@ -471,6 +592,24 @@ export class GameScene {
         this.lootCollected[i] = true;
         this.world.hideLoot(i);
         this.match.addLoot(spawns[i].value);
+        // 音效：拾取物资
+        audio.play("pickup");
+      }
+    }
+    // 护甲包拾取
+    const armors = this.world.armorSpawns;
+    for (let i = 0; i < armors.length; i++) {
+      const dx = this.player.position.x - armors[i].x;
+      const dz = this.player.position.z - armors[i].z;
+      if (dx * dx + dz * dz < PICKUP_R2) {
+        if (this.world.collectArmor(i)) {
+          const gained = this.player.addArmor(armors[i].amount);
+          if (gained > 0) {
+            useGameStore.getState().showBanner(`护甲 +${Math.round(gained)}`, 1200);
+            // 音效：拾取护甲
+            audio.play("pickup");
+          }
+        }
       }
     }
   }
@@ -502,6 +641,8 @@ export class GameScene {
       hp: Math.round(this.player.hp),
       maxHp: this.player.maxHp,
       armor: this.player.armor,
+      armorPoints: Math.round(this.player.armorPoints),
+      maxArmor: this.player.maxArmor,
       ammo: this.weapon.ammo,
       magSize: this.weapon.magSize,
       reserveAmmo: this.weapon.reserveAmmo,
@@ -541,6 +682,11 @@ export class GameScene {
       challengeBest: this.targets?.challengeBest ?? 0,
     });
     gs.setRadar(enemies, allies);
+    // 音效：占领据点（captureOwner 切换到我方时）
+    if (snap.captureOwner !== this.prevCaptureOwner) {
+      if (snap.captureOwner === "alpha") audio.play("capture");
+      this.prevCaptureOwner = snap.captureOwner;
+    }
     gs.decayDamageFlash(1 / 60);
   }
 
@@ -553,8 +699,16 @@ export class GameScene {
   }
 
   private handleResize = () => this.updateCameraAspect();
+  private handleTabKey: (e: KeyboardEvent) => void;
 
   requestLock() {
+    // 用户首次交互：初始化音频上下文（浏览器策略要求）
+    if (!this.audioInited) {
+      audio.init();
+      audio.setEnabled(useGameStore.getState().settings.sound);
+      this.audioInited = true;
+    }
+    audio.resume();
     this.input.requestLock();
   }
 
@@ -562,18 +716,26 @@ export class GameScene {
     const s = useGameStore.getState().settings;
     this.core.setPixelScale(s.pixelScale);
     this.input.sensitivity = s.sensitivity;
+    // 音效开关同步
+    audio.setEnabled(s.sound);
   }
 
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("keydown", this.handleTabKey);
+    // 确保状态面板关闭
+    useGameStore.getState().setStatusPanel(false);
     this.input.dispose();
     this.weapon.dispose(this.camera);
     this.bots.dispose();
     this.targets?.dispose();
     this.world.dispose();
     this.core.dispose();
+    this.muzzleTex?.dispose();
+    // 音效：关闭音频上下文（避免离开对局后残留）
+    audio.dispose();
   }
 }
 
