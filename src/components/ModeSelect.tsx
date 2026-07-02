@@ -10,6 +10,7 @@ const ACCENT_BORDER: Record<GameMode, string> = {
   demolition: "border-warn-500",
   extraction: "border-tac-500",
   range: "border-tac-500",
+  frontline: "border-alpha-500",
 };
 const ACCENT_TEXT: Record<GameMode, string> = {
   capture: "text-gold",
@@ -17,6 +18,7 @@ const ACCENT_TEXT: Record<GameMode, string> = {
   demolition: "text-warn-500",
   extraction: "text-tac-400",
   range: "text-tac-400",
+  frontline: "text-alpha-400",
 };
 const ACCENT_GLOW: Record<GameMode, string> = {
   capture: "",
@@ -24,6 +26,7 @@ const ACCENT_GLOW: Record<GameMode, string> = {
   demolition: "text-glow-warn",
   extraction: "text-glow-tac",
   range: "text-glow-tac",
+  frontline: "text-glow-alpha",
 };
 const MODE_BOXSHADOW: Record<GameMode, string> = {
   capture: "0 0 18px rgba(255,216,107,0.45)",
@@ -31,6 +34,7 @@ const MODE_BOXSHADOW: Record<GameMode, string> = {
   demolition: "0 0 18px rgba(255,138,61,0.45)",
   extraction: "0 0 18px rgba(79,214,194,0.45)",
   range: "0 0 18px rgba(79,214,194,0.45)",
+  frontline: "0 0 18px rgba(58,140,255,0.55)",
 };
 
 const MAP_ACCENT_BORDER: Record<string, string> = {
@@ -79,12 +83,12 @@ export function ModeSelect() {
             选择作战模式
           </h2>
           <p className="font-term text-lg text-tac-400/60">
-            SELECT MODE · 五种战术玩法
+            SELECT MODE · 六种战术玩法
           </p>
         </div>
 
         {/* 模式卡片 */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
           {MODE_LIST.map((m) => {
             const isSel = m.id === picked;
             return (

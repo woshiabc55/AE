@@ -41,6 +41,11 @@ export class Bot {
   fireCooldown = 0;
   private hitFlash = 0;
   private bobPhase: number;
+  // AI 决策降频计时器(大规模战场支撑 80 bot)
+  private aiTimer = 0;
+  // 独立材质实例(支持单独调透明度做遮挡透视)
+  private mat: THREE.SpriteMaterial;
+  occluded = false; // 是否被墙遮挡(由 BotManager 每帧设置)
   // 巡逻目标点缓存
   private goal = new THREE.Vector3();
 
@@ -50,7 +55,9 @@ export class Bot {
     this.weapon = weapon;
     this.hp = op.maxHp;
     this.bobPhase = Math.random() * Math.PI * 2;
-    this.sprite = new THREE.Sprite(mat);
+    // clone 一份独立材质，避免共享材质导致遮挡透明度互相影响
+    this.mat = mat.clone();
+    this.sprite = new THREE.Sprite(this.mat);
     this.sprite.scale.set(2.2, 2.6, 1);
   }
 
@@ -99,18 +106,22 @@ export class Bot {
     this.fireCooldown -= dt;
     this.hitFlash = Math.max(0, this.hitFlash - dt * 4);
 
-    // 1. 寻敌：找视野内最近的存活敌人
-    this.acquireTarget(ctx);
-
-    // 2. 状态决策
-    if (this.target && this.hasLOS(ctx, this.target)) {
-      this.state = this.hp < this.op.maxHp * 0.3 ? "seekCover" : "engage";
-    } else {
-      this.state = "patrol";
-      this.target = null;
+    // AI 决策降频：寻敌 + 状态决策每 0.2 秒一次(支撑大规模战场)
+    this.aiTimer -= dt;
+    if (this.aiTimer <= 0) {
+      this.aiTimer = 0.2 + Math.random() * 0.08; // 错峰避免同步
+      // 1. 寻敌：找视野内最近的存活敌人
+      this.acquireTarget(ctx);
+      // 2. 状态决策
+      if (this.target && this.hasLOS(ctx, this.target)) {
+        this.state = this.hp < this.op.maxHp * 0.3 ? "seekCover" : "engage";
+      } else {
+        this.state = "patrol";
+        this.target = null;
+      }
     }
 
-    // 3. 行为
+    // 3. 行为（每帧执行移动/开火）
     switch (this.state) {
       case "engage":
         this.behaveEngage(dt, ctx);
@@ -129,13 +140,25 @@ export class Bot {
     this.sprite.position.set(this.pos.x, 1.3 + bob, this.pos.z);
     // 受击白闪
     if (this.hitFlash > 0) {
-      (this.sprite.material as THREE.SpriteMaterial).color.setRGB(
+      this.mat.color.setRGB(
         1,
         1 - this.hitFlash * 0.4,
         1 - this.hitFlash * 0.5,
       );
     } else {
-      (this.sprite.material as THREE.SpriteMaterial).color.setRGB(1, 1, 1);
+      this.mat.color.setRGB(1, 1, 1);
+    }
+    // 遮挡透视：被墙挡住时降低透明度 + 冷色调，形成战术透视
+    if (this.occluded) {
+      this.mat.opacity = 0.32;
+      // 友军用蓝轮廓，敌军用红轮廓
+      if (this.team === "bravo") {
+        this.mat.color.setRGB(1, 0.35, 0.45);
+      } else {
+        this.mat.color.setRGB(0.4, 0.55, 1);
+      }
+    } else {
+      this.mat.opacity = 1;
     }
   }
 

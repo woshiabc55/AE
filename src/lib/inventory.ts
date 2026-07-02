@@ -18,6 +18,12 @@ import {
   type AttachmentType,
   type WeaponAttachmentConfig,
 } from "@/game/attachments";
+import {
+  ALL_OPS,
+  OPS_BY_ID,
+  todayKey,
+  type OpType,
+} from "@/game/operations";
 
 // 玩家档案（联机同步单元）
 export interface PlayerProfile {
@@ -40,6 +46,11 @@ export interface PlayerProfile {
     extractions: number; // 撤离成功次数
     lootValue: number; // 累计物资价值
   };
+  // —— 行动系统 ——
+  operationProgress: Record<string, number>; // opId -> 当前进度
+  operationClaimed: string[]; // 已领取奖励的 opId(战役行动)
+  operationDay: string; // 每日行动所属日期(YYYY-MM-DD)，跨日重置
+  operationDailyClaimed: string[]; // 今日已领取的每日行动 opId
 }
 
 const KEY_PROFILE = "delta_profile";
@@ -60,6 +71,10 @@ const DEFAULT_PROFILE: PlayerProfile = {
   unlockedAttachments: ["scope_iron", "scope_red", "mag_ext", "mag_poly", "grip_vert", "grip_stub", "barrel_long", "barrel_flash", "stock_light", "stock_folding"],
   weaponAttachments: {},
   stats: { extractions: 0, lootValue: 0 },
+  operationProgress: {},
+  operationClaimed: [],
+  operationDay: todayKey(),
+  operationDailyClaimed: [],
 };
 
 function genId(): string {
@@ -85,6 +100,10 @@ function loadProfile(): PlayerProfile {
       unlockedAttachments: parsed.unlockedAttachments || DEFAULT_PROFILE.unlockedAttachments,
       weaponAttachments: parsed.weaponAttachments || {},
       stats: { ...DEFAULT_PROFILE.stats, ...(parsed.stats || {}) },
+      operationProgress: parsed.operationProgress || {},
+      operationClaimed: parsed.operationClaimed || [],
+      operationDay: parsed.operationDay || todayKey(),
+      operationDailyClaimed: parsed.operationDailyClaimed || [],
     };
   } catch {
     return { ...DEFAULT_PROFILE, weaponAttachments: {} };
@@ -206,7 +225,7 @@ export const inventory = {
   ownsAttachment(attachmentId: string): boolean {
     return loadProfile().unlockedAttachments.includes(attachmentId);
   },
-  // 撤离成功结算：奖励货币 + 物资价值统计
+  // 撤离成功结算：奖励货币 + 物资价值统计 + 行动追踪
   rewardExtraction(lootValue: number) {
     const p = loadProfile();
     const reward = Math.floor(lootValue * 0.5);
@@ -216,7 +235,88 @@ export const inventory = {
     p.stats.lootValue += lootValue;
     // 每 1000 xp 升一级
     p.level = Math.floor(p.xp / 1000) + 1;
+    // 行动追踪：撤离成功
+    this.applyOp(p, "extractions", 1);
     saveProfile(p);
+  },
+  // —— 行动系统 ——
+  // 跨日重置每日行动进度
+  rollDailyIfNeeded(p: PlayerProfile) {
+    const today = todayKey();
+    if (p.operationDay !== today) {
+      p.operationDay = today;
+      p.operationDailyClaimed = [];
+      // 重置每日行动进度
+      for (const op of ALL_OPS) {
+        if (op.daily) p.operationProgress[op.id] = 0;
+      }
+    }
+  },
+  // 内部：对某类型行动累积进度
+  applyOp(p: PlayerProfile, type: OpType, amount: number) {
+    this.rollDailyIfNeeded(p);
+    for (const op of ALL_OPS) {
+      if (op.type !== type) continue;
+      // 战役行动：已领取则跳过
+      if (!op.daily && p.operationClaimed.includes(op.id)) continue;
+      // 每日行动：今日已领取则跳过
+      if (op.daily && p.operationDailyClaimed.includes(op.id)) continue;
+      const cur = p.operationProgress[op.id] || 0;
+      p.operationProgress[op.id] = Math.min(op.goal, cur + amount);
+    }
+  },
+  // 外部调用：追踪行动进度（击杀/爆头/占领/胜利/伤害等）
+  trackOperation(type: OpType, amount: number) {
+    const p = loadProfile();
+    this.applyOp(p, type, amount);
+    saveProfile(p);
+  },
+  // 返回所有行动及其当前状态（用于 UI 展示）
+  listOperations(): {
+    def: (typeof ALL_OPS)[number];
+    progress: number;
+    completed: boolean;
+    claimed: boolean;
+    claimable: boolean;
+  }[] {
+    const p = loadProfile();
+    this.rollDailyIfNeeded(p);
+    saveProfile(p);
+    return ALL_OPS.map((def) => {
+      const progress = p.operationProgress[def.id] || 0;
+      const completed = progress >= def.goal;
+      const claimed = def.daily
+        ? p.operationDailyClaimed.includes(def.id)
+        : p.operationClaimed.includes(def.id);
+      return {
+        def,
+        progress,
+        completed,
+        claimed,
+        claimable: completed && !claimed,
+      };
+    });
+  },
+  // 领取已完成行动的奖励
+  claimOperation(opId: string): { ok: boolean; reward?: number; reason?: string } {
+    const p = loadProfile();
+    this.rollDailyIfNeeded(p);
+    const op = OPS_BY_ID[opId];
+    if (!op) return { ok: false, reason: "行动不存在" };
+    const progress = p.operationProgress[opId] || 0;
+    if (progress < op.goal) return { ok: false, reason: "未完成" };
+    if (op.daily) {
+      if (p.operationDailyClaimed.includes(opId)) return { ok: false, reason: "已领取" };
+      p.operationDailyClaimed.push(opId);
+    } else {
+      if (p.operationClaimed.includes(opId)) return { ok: false, reason: "已领取" };
+      p.operationClaimed.push(opId);
+    }
+    p.currency += op.reward;
+    p.xp += op.reward;
+    p.level = Math.floor(p.xp / 1000) + 1;
+    saveProfile(p);
+    return { ok: true, reward: op.reward };
   },
   reset() {
     saveProfile({ ...DEFAULT_PROFILE, playerId: genId() });

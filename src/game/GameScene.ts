@@ -13,6 +13,7 @@ import { MAPS, type MapId } from "./maps";
 import { applyAttachments } from "./attachments";
 import { useGameStore } from "@/store/useGameStore";
 import { inventory } from "@/lib/inventory";
+import type { OpType } from "@/game/operations";
 
 const _origin = new THREE.Vector3();
 const _dir = new THREE.Vector3();
@@ -112,6 +113,14 @@ export class GameScene {
         if (this.isExtraction && winner === "alpha") {
           inventory.rewardExtraction(this.match.lootValue);
         }
+        // 行动追踪：玩家方赢得回合
+        if (winner === "alpha") {
+          inventory.trackOperation("wins" as OpType, 1);
+          // 据点模式胜利 = 占领据点
+          if (MODES[this.mode].hasCapture) {
+            inventory.trackOperation("captures" as OpType, 1);
+          }
+        }
         useGameStore.getState().showBanner(winner === "alpha" ? "回合胜利" : "回合失败", 2600);
       },
       onMatchEnd: (winner) => {
@@ -187,6 +196,13 @@ export class GameScene {
     // 重置 bot 池
     this.bots.resetRound();
 
+    // 前线大战模式：40v40（39 友军 + 40 敌军），大规模生成
+    if (this.mode === "frontline") {
+      this.spawnFrontline();
+      useGameStore.getState().showBanner(`${MODES[this.mode].name} · 第 ${this.match.round} 回合`, 2200);
+      return;
+    }
+
     // 友军小队：3 名 bot（突击/侦察/支援）
     const allyClasses: OperatorClass[] = ["assault", "recon", "support"];
     allyClasses.forEach((c, i) => {
@@ -203,6 +219,30 @@ export class GameScene {
     });
 
     useGameStore.getState().showBanner(`${MODES[this.mode].name} · 第 ${this.match.round} 回合`, 2200);
+  }
+
+  // 前线大战：40v40 大规模 bot 生成（围绕出生点散布，混职业）
+  private spawnFrontline() {
+    const aSpawns = this.world.parsed.alphaSpawns;
+    const bSpawns = this.world.parsed.bravoSpawns;
+    const classes: OperatorClass[] = ["assault", "assault", "recon", "support", "assault", "recon", "support", "assault"];
+    // 友军 39 bot（玩家 + 39 = 40）
+    for (let i = 0; i < 39; i++) {
+      const sp = aSpawns[i % aSpawns.length];
+      const cls = classes[i % classes.length];
+      // 围绕出生点散布，避免重叠
+      const ox = (i % 7 - 3) * 2.2;
+      const oz = Math.floor(i / 7) * 2.2 - 6;
+      this.bots.spawnBot("alpha", OPERATORS[cls], sp.x + ox, sp.z + oz);
+    }
+    // 敌军 40 bot
+    for (let i = 0; i < 40; i++) {
+      const sp = bSpawns[i % bSpawns.length];
+      const cls = classes[i % classes.length];
+      const ox = (i % 7 - 3) * 2.2;
+      const oz = Math.floor(i / 7) * 2.2 - 6;
+      this.bots.spawnBot("bravo", OPERATORS[cls], sp.x + ox, sp.z + oz);
+    }
   }
 
   private botsSpawnSparksAt(pos: THREE.Vector3, n: number) {
@@ -235,12 +275,17 @@ export class GameScene {
       const aiming = this.input.isAiming() && this.player.alive;
       // 设定瞄准 FOV 目标(按干员)
       this.player.setAdsFov(this.weapon.adsFov);
-      this.player.update(dt, this.input, this.world, aiming, this.weapon.recoilPitch);
+      this.player.update(dt, this.input, this.world, aiming, this.weapon.recoilPitch, this.weapon.recoilYaw);
       const moving = this.input.getMove().x !== 0 || this.input.getMove().z !== 0;
       this.weapon.update(dt, moving, this.player.isSprinting, aiming);
 
       // 大规模 Agent 更新（prep 阶段也更新，仅移动不开火由 bot 内部火冷却控制）
       this.bots.update(dt);
+      // 遮挡检测：被墙挡住的 bot 半透明战术透视
+      if (!this.isRange) {
+        this.camera.getWorldPosition(_origin);
+        this.bots.updateOcclusion(_origin, this.player);
+      }
       // 靶场模式：更新靶标
       if (this.isRange) this.targets?.update(dt, this.world);
 
@@ -354,10 +399,15 @@ export class GameScene {
         // 爆头额外反馈：更亮的命中标记
         gs.setKillMarker(performance.now());
       }
+      // 行动追踪：造成伤害
+      inventory.trackOperation("damage" as OpType, Math.round(dmg));
       if (died) {
         this.player.kills++;
         gs.setKillMarker(performance.now());
         this.match.consumeTicket("bravo");
+        // 行动追踪：击杀 + 爆头击杀
+        inventory.trackOperation("kills" as OpType, 1);
+        if (isHead) inventory.trackOperation("headshots" as OpType, 1);
       }
     } else {
       _end.copy(_origin).addScaledVector(_dir, Math.min(wallDist, range));

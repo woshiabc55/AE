@@ -1,6 +1,6 @@
 // 游戏模式定义
 
-export type GameMode = "capture" | "tdm" | "demolition" | "extraction" | "range";
+export type GameMode = "capture" | "tdm" | "demolition" | "extraction" | "range" | "frontline";
 
 export interface ModeDef {
   id: GameMode;
@@ -102,6 +102,24 @@ export const MODES: Record<GameMode, ModeDef> = {
     hasCapture: false,
     matchTarget: 1,
     accent: "tac",
+  },
+  frontline: {
+    id: "frontline",
+    name: "前线大战",
+    code: "FRONTLINE 40V40",
+    desc: "40v40 大规模战场，80 名干员同图交火，据点争夺。",
+    rules: [
+      "每方 40 人(1 玩家 + 39 友军 bot)，80 人同图",
+      "每方 80 张票券，阵亡可重生",
+      "占领中央据点至 ±100 即夺回合",
+      "先夺 2 回合者获胜",
+      "推荐搭配大战场地图游玩",
+    ],
+    tickets: 80,
+    respawn: true,
+    hasCapture: true,
+    matchTarget: 2,
+    accent: "alpha",
   },
 };
 

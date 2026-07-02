@@ -205,22 +205,37 @@ export function HUD() {
             <div className={`h-2 w-2 ${alive ? "bg-tac-400" : "bg-bravo-500"}`} />
             <span className="font-term text-base text-tac-400">{OP_LABEL[selectedOp]}(你)</span>
           </div>
-          {teammates.map((t) => (
-            <div key={t.id} className="flex items-center gap-2">
-              <div className={`h-2 w-2 ${t.alive ? "bg-alpha-400" : "bg-void-600"}`} />
-              <span className={`font-term text-base ${t.alive ? "text-alpha-400" : "text-void-600 line-through"}`}>
-                {OP_LABEL[t.op]}
-              </span>
-              {t.alive && (
-                <div className="h-1 w-12 bg-void-800">
-                  <div
-                    className="h-full bg-alpha-500"
-                    style={{ width: `${(t.hp / t.maxHp) * 100}%` }}
-                  />
-                </div>
-              )}
+          {teammates.length > 8 ? (
+            // 大规模战场(前线 40v40)：紧凑汇总，避免 39 行溢出
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <div className="h-2 w-2 bg-alpha-400" />
+                <span className="font-term text-base text-alpha-400">
+                  友军 {teammates.filter((t) => t.alive).length}/{teammates.length}
+                </span>
+              </div>
+              <div className="font-pixel text-[8px] text-tac-400/40">
+                大规模战场 · 队友雷达可见
+              </div>
             </div>
-          ))}
+          ) : (
+            teammates.map((t) => (
+              <div key={t.id} className="flex items-center gap-2">
+                <div className={`h-2 w-2 ${t.alive ? "bg-alpha-400" : "bg-void-600"}`} />
+                <span className={`font-term text-base ${t.alive ? "text-alpha-400" : "text-void-600 line-through"}`}>
+                  {OP_LABEL[t.op]}
+                </span>
+                {t.alive && (
+                  <div className="h-1 w-12 bg-void-800">
+                    <div
+                      className="h-full bg-alpha-500"
+                      style={{ width: `${(t.hp / t.maxHp) * 100}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
       )}
 

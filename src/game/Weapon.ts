@@ -21,6 +21,7 @@ export class Weapon {
   private muzzleTimer = 0;
   private recoilKick = 0;
   private bobPhase = 0;
+  private swayPhase = Math.random() * Math.PI * 2; // 呼吸晃动相位
   private basePos = new THREE.Vector3(0.42, -0.34, -0.85);
   private muzzleBase = new THREE.Vector3(0.42, -0.08, -0.98);
   private baseScale = 0.6;
@@ -36,11 +37,14 @@ export class Weapon {
   private bloomRecover: number;
   private recoilStep: number;
   private recoilRecover: number;
+  private recoilYawStep: number; // 水平后坐力幅度
+  private swayBase: number; // 静止呼吸晃动幅度
   adsFov: number;
   private adsSpreadMult: number;
   private moveSpreadMult: number;
   bloom = 0; // 当前累积散布(弧度)
   recoilPitch = 0; // 当前累积后坐力上抬(弧度，作用于 pitch)
+  recoilYaw = 0; // 当前累积水平后坐力(弧度，作用于 yaw)
   adsT = 0; // 瞄准插值 0..1
 
   constructor(camera: THREE.Camera, w: WeaponDef, attCfg?: WeaponAttachmentConfig) {
@@ -60,6 +64,8 @@ export class Weapon {
     this.bloomRecover = w.bloomRecover;
     this.recoilStep = w.recoil;
     this.recoilRecover = w.recoilRecover;
+    this.recoilYawStep = w.recoilYaw;
+    this.swayBase = w.swayBase;
     this.adsFov = w.adsFov;
     this.adsSpreadMult = w.adsSpreadMult;
     this.moveSpreadMult = w.moveSpreadMult;
@@ -129,6 +135,9 @@ export class Weapon {
     // 累积散布与后坐力
     this.bloom = Math.min(this.bloomMax, this.bloom + this.bloomStep);
     this.recoilPitch += this.recoilStep;
+    // 水平后坐力：随机左右偏移(累积，方向带轻微连续性)
+    const yawDir = Math.random() < 0.5 ? -1 : 1;
+    this.recoilYaw += yawDir * this.recoilYawStep * (0.7 + Math.random() * 0.6);
     return true;
   }
 
@@ -144,6 +153,7 @@ export class Weapon {
     this.muzzle.visible = false;
     this.bloom = 0;
     this.recoilPitch = 0;
+    this.recoilYaw = 0;
   }
 
   // 补给备弹（回合开始重置）
@@ -153,6 +163,7 @@ export class Weapon {
     this.reloading = false;
     this.bloom = 0;
     this.recoilPitch = 0;
+    this.recoilYaw = 0;
   }
 
   update(dt: number, moving: boolean, sprinting: boolean, aiming: boolean) {
@@ -167,6 +178,11 @@ export class Weapon {
     this.bloom = Math.max(0, this.bloom - this.bloomRecover * recoverMult * dt);
     // 后坐力上抬恢复
     this.recoilPitch = Math.max(0, this.recoilPitch - this.recoilRecover * dt);
+    // 水平后坐力恢复(向 0 衰减，瞄准时更快)
+    const yawRecoverRate = this.recoilRecover * (aiming ? 1.4 : 1.0) * 0.9;
+    this.recoilYaw = this.recoilYaw > 0
+      ? Math.max(0, this.recoilYaw - yawRecoverRate * dt)
+      : Math.min(0, this.recoilYaw + yawRecoverRate * dt);
 
     // 装弹进度
     if (this.reloading) {
@@ -186,10 +202,18 @@ export class Weapon {
 
     const bobSpeed = sprinting ? 14 : 9;
     if (moving) this.bobPhase += dt * bobSpeed;
+    // 呼吸晃动：始终缓慢进行，瞄准时大幅衰减，移动/冲刺时增强
+    this.swayPhase += dt * (sprinting ? 2.2 : moving ? 1.6 : 1.1);
+    const swayAmp = this.swayBase * (aiming ? 0.25 : moving ? 1.5 : 1.0);
+    const swayX = Math.sin(this.swayPhase) * swayAmp;
+    const swayY = Math.cos(this.swayPhase * 0.7) * swayAmp * 0.7;
+
     const bobX = Math.sin(this.bobPhase) * 0.012;
     const bobY = Math.abs(Math.sin(this.bobPhase)) * 0.012;
     const kickY = this.recoilKick * 0.07;
     const kickZ = this.recoilKick * 0.1;
+    // 水平后坐力造成的 viewmodel 横向偏移(视觉反馈)
+    const kickX = this.recoilYaw * 1.4;
     // 装弹时下沉
     const reloadDrop = this.reloading ? Math.sin((1 - this.reloadTimer / this.reloadTime) * Math.PI) * 0.18 : 0;
 
@@ -199,14 +223,16 @@ export class Weapon {
     const adsScale = this.baseScale * (1 + this.adsT * 0.55);
 
     this.viewmodel.position.set(
-      this.basePos.x + bobX + adsX,
-      this.basePos.y + bobY - kickY - reloadDrop + adsY,
+      this.basePos.x + bobX + adsX + swayX + kickX,
+      this.basePos.y + bobY - kickY - reloadDrop + adsY + swayY,
       this.basePos.z + kickZ,
     );
     this.viewmodel.scale.set(adsScale, adsScale, 1);
+    // 呼吸晃动也让 viewmodel 微微旋转(更生动)
+    this.viewmodel.material.rotation = swayX * 0.6 + this.recoilYaw * 0.5;
     this.muzzle.position.set(
-      this.muzzleBase.x + bobX + adsX,
-      this.muzzleBase.y + bobY - kickY - reloadDrop + adsY,
+      this.muzzleBase.x + bobX + adsX + swayX + kickX,
+      this.muzzleBase.y + bobY - kickY - reloadDrop + adsY + swayY,
       this.muzzleBase.z + kickZ,
     );
     if (this.muzzle.visible) {

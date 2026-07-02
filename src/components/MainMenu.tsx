@@ -119,6 +119,9 @@ export function MainMenu() {
             <PixelButton variant="alpha" onClick={() => goTo("inventory")}>
               武器仓库
             </PixelButton>
+            <PixelButton variant="alpha" onClick={() => goTo("operations")}>
+              行动任务
+            </PixelButton>
             <PixelButton variant="ghost" onClick={() => setShowCareer(true)}>
               生涯档案
             </PixelButton>

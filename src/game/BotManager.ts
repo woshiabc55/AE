@@ -17,6 +17,10 @@ interface Tracer {
   mat: THREE.LineBasicMaterial;
 }
 
+// 遮挡检测临时向量(模块级，避免每帧 GC)
+const _ocFrom = new THREE.Vector3();
+const _ocDir = new THREE.Vector3();
+
 // 大规模 Agent 池：统一更新所有 bot + 命中检测 + 粒子/拖尾
 export class BotManager {
   group = new THREE.Group();
@@ -144,6 +148,37 @@ export class BotManager {
     }
     this.updateSparks(dt);
     this.updateTracers(dt);
+  }
+
+  // 遮挡检测：从玩家相机到每个存活 bot 做射线，被墙挡则标记 occluded
+  // 仅对距离玩家 < OCCLUDE_RANGE 的 bot 检测(远的被雾遮挡无需处理)
+  updateOcclusion(camOrigin: THREE.Vector3, player: Player) {
+    const range = 32;
+    const range2 = range * range;
+    for (const b of this.bots) {
+      if (!b.alive) {
+        b.occluded = false;
+        continue;
+      }
+      const dx = b.pos.x - camOrigin.x;
+      const dz = b.pos.z - camOrigin.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > range2) {
+        // 远距离：直接按 LOS 简化(雾遮挡，不算墙挡)
+        b.occluded = false;
+        continue;
+      }
+      const dist = Math.sqrt(d2);
+      // 射线方向(水平面)
+      _ocDir.set(dx, 0, dz).normalize();
+      const wallDist = this.ctx.world.raycastWalls(
+        _ocFrom.set(camOrigin.x, 1.4, camOrigin.z),
+        _ocDir,
+        dist,
+      );
+      b.occluded = wallDist < dist - 1.0;
+    }
+    void player;
   }
 
   private spawnTracer(from: THREE.Vector3, to: THREE.Vector3, hit: boolean) {

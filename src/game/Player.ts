@@ -76,7 +76,7 @@ export class Player {
     return false;
   }
 
-  update(dt: number, input: Input, world: World, aiming: boolean, recoilPitch: number) {
+  update(dt: number, input: Input, world: World, aiming: boolean, recoilPitch: number, recoilYaw: number = 0) {
     if (!this.alive) {
       this.respawnTimer = Math.max(0, this.respawnTimer - dt);
       return;
@@ -88,6 +88,8 @@ export class Player {
     this.smoothDY = this.smoothDY * (1 - smooth) + dy * smooth;
     this.yaw -= this.smoothDX * 0.0024;
     this.pitch -= this.smoothDY * 0.0024;
+    // 水平后坐力作用于 yaw(开火时枪口横向跳动)
+    this.yaw -= recoilYaw;
     const lim = Math.PI / 2 - 0.05;
     this.pitch = Math.max(-lim, Math.min(lim, this.pitch));
 
