@@ -1,0 +1,250 @@
+// 像素骑士 II：圣痕纪元 — Boss 数据表
+// 6 主线 Boss（按章节递进，hp 600→2200）+ 2 隐藏 Boss（虚空之心 / 末日使者）
+// 阶段机制：hpThreshold 进入该阶段比例（最后阶段 0），speedMul/damageMul 随阶段递增
+// 类型严格对齐 src/data/types.ts 的 BossDef / BossPhaseDef
+
+import type { BossDef } from "./types";
+
+export const BOSSES: Record<string, BossDef> = {
+  // ===== 主线 6 章 =====
+  kael: {
+    id: "kael",
+    name: "骸骨将军",
+    title: "Kael",
+    maxHp: 600,
+    width: 70,
+    height: 100,
+    damage: 22,
+    speed: 130,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["tripleSlash", "charge", "summon"],
+      },
+      {
+        hpThreshold: 0.5,
+        speedMul: 1.2,
+        damageMul: 1.2,
+        patterns: ["tripleSlash", "charge", "summon", "whirlwind"],
+      },
+    ],
+    shardValue: 30,
+    sprite: "kael",
+    themeColor: "#3ddc84",
+  },
+  bilefang: {
+    id: "bilefang",
+    name: "沼泽巨魔",
+    title: "Bilefang",
+    maxHp: 850,
+    width: 90,
+    height: 110,
+    damage: 26,
+    speed: 110,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["slam", "poisonThrow", "jump"],
+      },
+      {
+        hpThreshold: 0.5,
+        speedMul: 1.25,
+        damageMul: 1.3,
+        patterns: ["slam", "poisonThrow", "jump", "frenzy"],
+      },
+    ],
+    shardValue: 45,
+    sprite: "bilefang",
+    themeColor: "#7bc043",
+  },
+  veyra: {
+    id: "veyra",
+    name: "霜誓骑士",
+    title: "Veyra",
+    maxHp: 1100,
+    width: 72,
+    height: 108,
+    damage: 28,
+    speed: 150,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["rushSlash", "iceBarrage", "icePillar"],
+      },
+      {
+        hpThreshold: 0.5,
+        speedMul: 1.3,
+        damageMul: 1.35,
+        patterns: ["rushSlash", "iceBarrage", "icePillar", "frozenField"],
+      },
+    ],
+    shardValue: 60,
+    sprite: "veyra",
+    themeColor: "#5fd0ff",
+  },
+  pyroth: {
+    id: "pyroth",
+    name: "熔岩领主",
+    title: "Pyroth",
+    maxHp: 1300,
+    width: 100,
+    height: 120,
+    damage: 30,
+    speed: 120,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["fireRain", "lavaPillar"],
+      },
+      {
+        hpThreshold: 0.66,
+        speedMul: 1.15,
+        damageMul: 1.2,
+        patterns: ["fireRain", "lavaPillar", "chargeSlam"],
+      },
+      {
+        hpThreshold: 0.33,
+        speedMul: 1.35,
+        damageMul: 1.45,
+        patterns: ["fireRain", "lavaPillar", "chargeSlam", "inferno"],
+      },
+    ],
+    shardValue: 80,
+    sprite: "pyroth",
+    themeColor: "#ff5733",
+  },
+  shade: {
+    id: "shade",
+    name: "影刃",
+    title: "Shade",
+    maxHp: 1500,
+    width: 64,
+    height: 96,
+    damage: 32,
+    speed: 210,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["teleport", "shadowBarrage", "voidSlash"],
+      },
+      {
+        hpThreshold: 0.5,
+        speedMul: 1.4,
+        damageMul: 1.4,
+        patterns: ["teleport", "shadowBarrage", "clone", "voidSlash"],
+      },
+    ],
+    shardValue: 90,
+    sprite: "shade",
+    themeColor: "#7b5ea7",
+  },
+  morgrim: {
+    id: "morgrim",
+    name: "永夜之主",
+    title: "Morgrim",
+    maxHp: 2200,
+    width: 90,
+    height: 116,
+    damage: 36,
+    speed: 130,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["teleport", "barrage", "summon"],
+      },
+      {
+        hpThreshold: 0.66,
+        speedMul: 1.2,
+        damageMul: 1.25,
+        patterns: ["teleport", "barrage", "summon", "laser"],
+      },
+      {
+        hpThreshold: 0.33,
+        speedMul: 1.4,
+        damageMul: 1.5,
+        patterns: ["teleport", "barrage", "summon", "laser", "shadowGiant", "collapse"],
+      },
+    ],
+    shardValue: 120,
+    sprite: "morgrim",
+    themeColor: "#7b5ea7",
+  },
+
+  // ===== 隐藏 Boss =====
+  voidheart: {
+    id: "voidheart",
+    name: "虚空之心",
+    title: "Voidheart",
+    maxHp: 1800,
+    width: 80,
+    height: 100,
+    damage: 34,
+    speed: 160,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["voidPulse", "shadowBarrage", "teleport"],
+      },
+      {
+        hpThreshold: 0.5,
+        speedMul: 1.3,
+        damageMul: 1.4,
+        patterns: ["voidPulse", "shadowBarrage", "teleport", "collapse"],
+      },
+    ],
+    shardValue: 100,
+    sprite: "voidheart",
+    themeColor: "#b989ff",
+    isHidden: true,
+  },
+  doombringer: {
+    id: "doombringer",
+    name: "末日使者",
+    title: "Doombringer",
+    maxHp: 2400,
+    width: 100,
+    height: 120,
+    damage: 38,
+    speed: 140,
+    phases: [
+      {
+        hpThreshold: 1.0,
+        speedMul: 1.0,
+        damageMul: 1.0,
+        patterns: ["inferno", "chargeSlam", "summon"],
+      },
+      {
+        hpThreshold: 0.66,
+        speedMul: 1.2,
+        damageMul: 1.25,
+        patterns: ["inferno", "chargeSlam", "summon", "laser"],
+      },
+      {
+        hpThreshold: 0.33,
+        speedMul: 1.4,
+        damageMul: 1.5,
+        patterns: ["inferno", "chargeSlam", "summon", "laser", "collapse", "frenzy"],
+      },
+    ],
+    shardValue: 110,
+    sprite: "doombringer",
+    themeColor: "#c01828",
+    isHidden: true,
+  },
+};
+
+export const BOSS_LIST: BossDef[] = Object.values(BOSSES);

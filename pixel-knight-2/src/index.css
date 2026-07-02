@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "JetBrains Mono", monospace;
+  line-height: 1.5;
+  font-weight: 500;
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #05070f;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 像素渲染：禁用平滑 */
+canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #0a0e1c; }
+::-webkit-scrollbar-thumb { background: #2a3556; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #3a4878; }
+
+/* 稀有度边框 */
+.rarity-common { box-shadow: inset 0 0 0 1px #9aa0b0; }
+.rarity-rare { box-shadow: inset 0 0 0 1px #5fd0ff, 0 0 10px rgba(95,208,255,0.3); }
+.rarity-epic { box-shadow: inset 0 0 0 1px #b989ff, 0 0 12px rgba(185,137,255,0.4); }
+.rarity-legendary { box-shadow: inset 0 0 0 2px #e8c47a, 0 0 16px rgba(232,196,122,0.5); }
+
+/* 文字描边 */
+.text-stroke {
+  text-shadow: 2px 2px 0 #05070f, -1px -1px 0 #05070f, 1px -1px 0 #05070f, -1px 1px 0 #05070f;
+}
