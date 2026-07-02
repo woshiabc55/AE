@@ -1,0 +1,134 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "VT323", "Press Start 2P", monospace;
+  line-height: 1.4;
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: #06080c;
+  color: #cfe8d4;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* 像素字体渲染 */
+.font-pixel {
+  font-family: "Press Start 2P", monospace;
+  letter-spacing: 0.02em;
+}
+.font-term {
+  font-family: "VT323", monospace;
+  letter-spacing: 0.04em;
+}
+
+/* 2 渲 3 画布：最近邻放大，形成粗像素 */
+.canvas-pixel {
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+/* CRT 扫描线叠层 */
+.crt-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px,
+    rgba(0, 0, 0, 0.22) 4px
+  );
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* CRT 暗角 */
+.crt-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 45%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  pointer-events: none;
+}
+
+/* 噪点纹理 */
+.bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.05;
+  pointer-events: none;
+}
+
+/* 虚空粒子背景网格 */
+.bg-void-grid {
+  background-image:
+    linear-gradient(rgba(166, 79, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(166, 79, 255, 0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* 像素文字光晕 */
+.text-glow-tac { text-shadow: 0 0 10px rgba(79, 214, 194, 0.7); }
+.text-glow-alpha { text-shadow: 0 0 10px rgba(58, 140, 255, 0.7); }
+.text-glow-bravo { text-shadow: 0 0 10px rgba(255, 59, 92, 0.8); }
+.text-glow-gold { text-shadow: 0 0 10px rgba(255, 216, 107, 0.7); }
+.text-glow-warn { text-shadow: 0 0 10px rgba(255, 138, 61, 0.8); }
+.text-glow-heretic { text-shadow: 0 0 10px rgba(166, 79, 255, 0.8); }
+.text-glow-quest { text-shadow: 0 0 10px rgba(61, 255, 194, 0.7); }
+
+::selection {
+  background: rgba(166, 79, 255, 0.4);
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(166, 79, 255, 0.35);
+}
+
+/* 隐藏原生 range 滑块，统一像素风 */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  background: #11141f;
+  border: 2px solid #1a1e2e;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 18px;
+  background: #a64fff;
+  border: 2px solid #06080c;
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 18px;
+  background: #a64fff;
+  border: 2px solid #06080c;
+  cursor: pointer;
+  border-radius: 0;
+}
