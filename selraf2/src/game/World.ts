@@ -26,11 +26,11 @@ interface BiomeLighting {
 }
 
 const BIOME_LIGHTING: Record<string, BiomeLighting> = {
-  facility: { ambient: 0.35, hemiSky: "#3a4a5a", hemiGround: "#0a0e12", dirColor: "#a8b8c8", dirIntensity: 0.45, dirPos: [10, 20, 8] },
-  urban:    { ambient: 0.40, hemiSky: "#4a4a4a", hemiGround: "#0a0a0a", dirColor: "#b8b0a0", dirIntensity: 0.50, dirPos: [-8, 18, 12] },
-  void:     { ambient: 0.30, hemiSky: "#5a2a6a", hemiGround: "#10041a", dirColor: "#a64fff", dirIntensity: 0.35, dirPos: [6, 16, -10] },
-  frost:    { ambient: 0.28, hemiSky: "#4a5a6a", hemiGround: "#0a1418", dirColor: "#8aa8c8", dirIntensity: 0.38, dirPos: [12, 22, 6] },
-  jungle:   { ambient: 0.38, hemiSky: "#3a4a2a", hemiGround: "#0a1208", dirColor: "#a8c890", dirIntensity: 0.48, dirPos: [8, 20, 10] },
+  facility: { ambient: 0.62, hemiSky: "#6a8aaa", hemiGround: "#1a2230", dirColor: "#c8d8e8", dirIntensity: 0.85, dirPos: [10, 20, 8] },
+  urban:    { ambient: 0.68, hemiSky: "#7a7a7a", hemiGround: "#1a1a1a", dirColor: "#d8d0c0", dirIntensity: 0.95, dirPos: [-8, 18, 12] },
+  void:     { ambient: 0.55, hemiSky: "#8a5aaa", hemiGround: "#1a0a2a", dirColor: "#c87fff", dirIntensity: 0.70, dirPos: [6, 16, -10] },
+  frost:    { ambient: 0.52, hemiSky: "#6a8aaa", hemiGround: "#1a2a30", dirColor: "#aac8e8", dirIntensity: 0.75, dirPos: [12, 22, 6] },
+  jungle:   { ambient: 0.65, hemiSky: "#6a8a4a", hemiGround: "#1a2a18", dirColor: "#c8e8a0", dirIntensity: 0.90, dirPos: [8, 20, 10] },
 };
 
 export class World {
@@ -77,8 +77,8 @@ export class World {
     const def = MAPS[mapId];
     this.parsed = parseMap(mapId);
     this.features = def.features;
-    // FogExp2 指数雾，浓雾特性加倍密度
-    const density = def.features.includes("fog") ? fogDensity * 2.2 : fogDensity;
+    // FogExp2 指数雾，浓雾特性适度加密（避免完全遮蔽）
+    const density = def.features.includes("fog") ? fogDensity * 1.5 : fogDensity;
     this.fog = new THREE.FogExp2(def.fogColor, density);
     this.groundTex = makeGroundTexture(def.fogColor);
     this.wallTex = makeWallTexture();
@@ -89,10 +89,10 @@ export class World {
     const biome = def.biome === "facility" && mapId === "bunker" ? "facility" : def.biome;
     const lit = BIOME_LIGHTING[biome] ?? BIOME_LIGHTING.facility;
     const isNight = def.features.includes("night");
-    const ambIntensity = isNight ? lit.ambient * 0.45 : lit.ambient;
+    const ambIntensity = isNight ? lit.ambient * 0.7 : lit.ambient;
     this.ambientLight = new THREE.AmbientLight(0xffffff, ambIntensity);
-    this.hemiLight = new THREE.HemisphereLight(lit.hemiSky, lit.hemiGround, isNight ? 0.25 : 0.4);
-    this.dirLight = new THREE.DirectionalLight(lit.dirColor, isNight ? lit.dirIntensity * 0.55 : lit.dirIntensity);
+    this.hemiLight = new THREE.HemisphereLight(lit.hemiSky, lit.hemiGround, isNight ? 0.5 : 0.7);
+    this.dirLight = new THREE.DirectionalLight(lit.dirColor, isNight ? lit.dirIntensity * 0.75 : lit.dirIntensity);
     this.dirLight.position.set(...lit.dirPos);
 
     this.buildGeometry();

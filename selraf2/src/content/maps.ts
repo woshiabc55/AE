@@ -174,37 +174,37 @@ validateRows(MAP_RIDGE, "ridge");
 export const MAPS: Record<string, MapDef> = {
   facility: {
     id: "facility", name: "废弃设施", biome: "facility", rows: MAP_FACILITY,
-    fogColor: "#0a1015", ambientColor: "#3a4a5a",
+    fogColor: "#1a242e", ambientColor: "#3a4a5a",
     features: ["highGround", "destructible"], size: "medium",
     desc: "异端军藏身的废弃研究设施，机房高台与走廊交织。",
   },
   urban: {
     id: "urban", name: "城区废墟", biome: "urban", rows: MAP_URBAN,
-    fogColor: "#0d0f12", ambientColor: "#4a4a4a",
+    fogColor: "#1c1e22", ambientColor: "#4a4a4a",
     features: ["highGround", "destructible", "vertical"], size: "large",
     desc: "残响事件后的城市废墟，街巷与高楼废墟混战。",
   },
   void: {
     id: "void", name: "虚空裂隙", biome: "void", rows: MAP_VOID,
-    fogColor: "#0a0610", ambientColor: "#5a2a6a",
+    fogColor: "#1a0e22", ambientColor: "#5a2a6a",
     features: ["highGround", "radiation", "fog"], size: "vast",
     desc: "残响事件中心，虚空能量泄漏，辐射与水域遍布。",
   },
   frost: {
     id: "frost", name: "冰原哨站", biome: "frost", rows: MAP_FROST,
-    fogColor: "#0a1218", ambientColor: "#4a5a6a",
+    fogColor: "#1a2a32", ambientColor: "#4a5a6a",
     features: ["highGround", "destructible", "night"], size: "large",
     desc: "北方冰原的前沿哨站，夜战能见度极低。",
   },
   bunker: {
     id: "bunker", name: "地下掩体", biome: "facility", rows: MAP_BUNKER,
-    fogColor: "#06080c", ambientColor: "#2a3a4a",
+    fogColor: "#101820", ambientColor: "#2a3a4a",
     features: ["destructible", "vertical", "radiation"], size: "medium",
     desc: "深埋地下的军事掩体，Boss 关底所在地，辐射泄漏。",
   },
   ridge: {
     id: "ridge", name: "山脊阵地", biome: "jungle", rows: MAP_RIDGE,
-    fogColor: "#0a120a", ambientColor: "#3a4a2a",
+    fogColor: "#1a221a", ambientColor: "#3a4a2a",
     features: ["highGround", "destructible"], size: "medium",
     desc: "山地战术阵地，高低差显著，林木掩映。",
   },
