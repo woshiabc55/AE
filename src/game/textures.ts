@@ -1,5 +1,9 @@
 import * as THREE from "three";
 import { ATTACHMENTS, NO_ATTACHMENT, type WeaponAttachmentConfig } from "./attachments";
+import type { SkinDef, EffectDef } from "./skins";
+
+// 皮肤调色板替换方案（从 SkinDef.palette 提取，用于贴图渲染）
+export type SkinPalette = SkinDef["palette"];
 
 function makeCanvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cv = document.createElement("canvas");
@@ -169,11 +173,54 @@ export function makeMuzzleFlash(): THREE.Texture {
   return tex;
 }
 
+// 枪口火光（按特效配色生成）
+// effect.muzzle 提供 core/mid/glow 三段 rgba 色
+export function makeMuzzleFlashWithEffect(effect: EffectDef): THREE.Texture {
+  const S = 16;
+  const [cv, ctx] = makeCanvas(S);
+  ctx.clearRect(0, 0, S, S);
+  const grad = ctx.createRadialGradient(8, 8, 0, 8, 8, 8);
+  grad.addColorStop(0, effect.muzzle.core);
+  grad.addColorStop(0.4, effect.muzzle.mid);
+  grad.addColorStop(1, effect.muzzle.glow);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, S, S);
+  // 十字光芒（用 core 色高亮）
+  ctx.fillStyle = effect.muzzle.core.replace(/[\d.]+\)$/, "1)");
+  ctx.fillRect(7, 1, 2, 14);
+  ctx.fillRect(1, 7, 14, 2);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(7, 7, 2, 2);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 命中粒子贴图（按特效 spark 色生成）
+export function makeSparkWithColor(color: string): THREE.Texture {
+  const S = 8;
+  const [cv, ctx] = makeCanvas(S);
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(1, 1, 6, 6);
+  ctx.fillStyle = color;
+  ctx.fillRect(2, 2, 4, 4);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // 武器 viewmodel：突击步枪(像素)
 // attCfg 可选：装备的配件配置，会在贴图上叠加可视化的配件外观
+// skinPalette 可选：皮肤调色板替换方案（覆盖金属色/装饰色）
 export function makeWeaponSprite(
   type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun" | "pistol",
   attCfg?: WeaponAttachmentConfig,
+  skinPalette?: SkinPalette,
 ): THREE.Texture {
   const S = 32;
   const [cv, ctx] = makeCanvas(S);
@@ -182,12 +229,21 @@ export function makeWeaponSprite(
     ctx.fillStyle = c;
     ctx.fillRect(x, y, w, h);
   };
-  // 公共色板
-  const METAL_D = "#0c0f12";
-  const METAL = "#1c2228";
-  const METAL_H = "#36404a";
-  const METAL_L = "#262e36";
+  // 公共色板（应用皮肤调色板替换）
+  const METAL_D = skinPalette?.metalDark ?? "#0c0f12";
+  const METAL = skinPalette?.metal ?? "#1c2228";
+  const METAL_H = skinPalette?.metalHigh ?? "#36404a";
+  const METAL_L = skinPalette?.metalLight ?? "#262e36";
   const SHADE = "#080a0c";
+  // 武器装饰色（弹匣条/准星等），被皮肤 accent 替换
+  // 各武器分支中使用 ACCENT_* 变量代替硬编码装饰色
+  const ACCENT_AR = skinPalette?.accent ?? "#4fd6c2";
+  const ACCENT_DMR = skinPalette?.accent ?? "#3a8cff";
+  const ACCENT_LMG = skinPalette?.accent ?? "#ff8a3d";
+  const ACCENT_SMG = skinPalette?.accent ?? "#4fd6c2";
+  const ACCENT_SNIPER = skinPalette?.accent ?? "#4fd6c2";
+  const ACCENT_PISTOL = skinPalette?.accent ?? "#4fd6c2";
+  const ACCENT_SHOTGUN = skinPalette?.accent ?? "#ff8a3d";
 
   if (type === "ar") {
     // VK-12 突击步枪 —— 紧凑、战术青弹匣
@@ -203,13 +259,13 @@ export function makeWeaponSprite(
     rect(17, 14, 1, 9, METAL_L);
     // 弹匣(战术青)
     rect(18, 16, 4, 6, "#0a2622");
-    rect(19, 17, 2, 4, "#4fd6c2");
+    rect(19, 17, 2, 4, ACCENT_AR);
     rect(19, 17, 1, 1, "#bff7ee");
     // 握把
     rect(22, 23, 6, 7, METAL);
     rect(22, 23, 6, 1, METAL_H);
     // 准星
-    rect(9, 13, 1, 1, "#4fd6c2");
+    rect(9, 13, 1, 1, ACCENT_AR);
     // 散热槽
     rect(25, 16, 1, 1, SHADE);
     rect(27, 16, 1, 1, SHADE);
@@ -230,7 +286,7 @@ export function makeWeaponSprite(
     // 顶部瞄准镜(蓝色镜片)
     rect(20, 10, 7, 4, "#0a1626");
     rect(21, 11, 5, 2, "#1a3358");
-    rect(22, 11, 3, 1, "#3a8cff");
+    rect(22, 11, 3, 1, ACCENT_DMR);
     rect(23, 11, 1, 1, "#9fc2ff");
     // 镜架
     rect(20, 13, 7, 1, METAL_H);
@@ -238,14 +294,14 @@ export function makeWeaponSprite(
     rect(26, 10, 1, 3, METAL_H);
     // 弹匣(窄、蓝)
     rect(18, 17, 3, 5, "#0a1426");
-    rect(19, 18, 1, 3, "#3a8cff");
+    rect(19, 18, 1, 3, ACCENT_DMR);
     // 握把
     rect(24, 22, 6, 8, METAL);
     rect(24, 22, 6, 1, METAL_H);
     // 扳机护圈
     rect(22, 22, 2, 2, METAL_D);
     // 准星
-    rect(6, 13, 1, 1, "#3a8cff");
+    rect(6, 13, 1, 1, ACCENT_DMR);
   } else if (type === "lmg") {
     // MG-X 轻机枪 —— 大弹鼓、粗壮、橙色调
     // 粗枪管
@@ -265,7 +321,7 @@ export function makeWeaponSprite(
     rect(17, 13, 1, 10, METAL_L);
     // 大弹鼓(圆形、橙)
     rect(20, 18, 8, 8, "#2a1408");
-    rect(21, 19, 6, 6, "#ff8a3d");
+    rect(21, 19, 6, 6, ACCENT_LMG);
     rect(22, 20, 4, 4, "#5a2a0a");
     rect(23, 21, 2, 2, "#ffb87a");
     // 握把
@@ -278,7 +334,7 @@ export function makeWeaponSprite(
     rect(18, 10, 6, 2, METAL);
     rect(18, 10, 6, 1, METAL_H);
     // 准星
-    rect(2, 13, 1, 1, "#ff8a3d");
+    rect(2, 13, 1, 1, ACCENT_LMG);
   } else if (type === "smg") {
     // VEX 微冲 —— 紧凑短小、战术青调
     // 短枪管
@@ -293,7 +349,7 @@ export function makeWeaponSprite(
     rect(13, 15, 1, 7, METAL_L);
     // 短弹匣(青)
     rect(15, 17, 3, 5, "#0a2622");
-    rect(16, 18, 1, 3, "#4fd6c2");
+    rect(16, 18, 1, 3, ACCENT_SMG);
     // 折叠枪托
     rect(22, 16, 6, 5, METAL);
     rect(22, 16, 6, 1, METAL_H);
@@ -302,7 +358,7 @@ export function makeWeaponSprite(
     rect(18, 22, 5, 7, METAL);
     rect(18, 22, 5, 1, METAL_H);
     // 准星
-    rect(4, 13, 1, 1, "#4fd6c2");
+    rect(4, 13, 1, 1, ACCENT_SMG);
   } else if (type === "sniper") {
     // LRX 狙击枪 —— 超长枪管 + 大瞄准镜、绿调
     // 超长枪管
@@ -320,7 +376,7 @@ export function makeWeaponSprite(
     // 大型瞄准镜(绿镜片、高倍)
     rect(19, 9, 9, 5, "#0a1a14");
     rect(20, 10, 7, 3, "#1a3a2a");
-    rect(21, 11, 5, 1, "#4fd6c2");
+    rect(21, 11, 5, 1, ACCENT_SNIPER);
     rect(22, 11, 3, 1, "#bff7ee");
     // 镜架
     rect(19, 13, 9, 1, METAL_H);
@@ -328,7 +384,7 @@ export function makeWeaponSprite(
     rect(27, 9, 1, 4, METAL_H);
     // 内置弹匣(单排、绿)
     rect(18, 18, 2, 4, "#0a1a14");
-    rect(19, 19, 1, 2, "#4fd6c2");
+    rect(19, 19, 1, 2, ACCENT_SNIPER);
     // 握把
     rect(25, 22, 6, 8, METAL);
     rect(25, 22, 6, 1, METAL_H);
@@ -338,7 +394,7 @@ export function makeWeaponSprite(
     rect(28, 14, 4, 7, METAL);
     rect(28, 14, 4, 1, METAL_H);
     // 准星
-    rect(5, 13, 1, 1, "#4fd6c2");
+    rect(5, 13, 1, 1, ACCENT_SNIPER);
   } else if (type === "pistol") {
     // 手枪 —— 紧凑、单手、战术青调
     // 短枪管
@@ -363,9 +419,9 @@ export function makeWeaponSprite(
     rect(18, 20, 2, 2, METAL_D);
     // 弹匣(短、青)
     rect(21, 21, 3, 3, "#0a2622");
-    rect(22, 22, 1, 2, "#4fd6c2");
+    rect(22, 22, 1, 2, ACCENT_PISTOL);
     // 准星
-    rect(4, 14, 1, 1, "#4fd6c2");
+    rect(4, 14, 1, 1, ACCENT_PISTOL);
   } else {
     // shotgun / 兜底 —— 短粗、泵动式、铜色调
     // 粗枪管
@@ -389,7 +445,7 @@ export function makeWeaponSprite(
     rect(24, 23, 6, 7, METAL);
     rect(24, 23, 6, 1, METAL_H);
     // 准星
-    rect(2, 13, 1, 1, "#ff8a3d");
+    rect(2, 13, 1, 1, ACCENT_SHOTGUN);
   }
 
   // —— 叠加配件外观（枪匠可视化）——

@@ -5,7 +5,7 @@ import { MODES, type GameMode } from "@/game/modes";
 import { type MapId } from "@/game/maps";
 import { inventory } from "@/lib/inventory";
 
-export type GameState = "menu" | "mode" | "operator" | "inventory" | "gunsmith" | "operations" | "playing" | "paused" | "matchEnd";
+export type GameState = "menu" | "mode" | "operator" | "inventory" | "gunsmith" | "operations" | "shop" | "architecture" | "playing" | "paused" | "matchEnd";
 
 export interface TeammateInfo {
   id: number;

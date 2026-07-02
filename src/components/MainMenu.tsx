@@ -122,6 +122,12 @@ export function MainMenu() {
             <PixelButton variant="alpha" onClick={() => goTo("operations")}>
               行动任务
             </PixelButton>
+            <PixelButton variant="alpha" onClick={() => goTo("shop")}>
+              商城
+            </PixelButton>
+            <PixelButton variant="ghost" onClick={() => goTo("architecture")}>
+              框架设计图
+            </PixelButton>
             <PixelButton variant="ghost" onClick={() => setShowCareer(true)}>
               生涯档案
             </PixelButton>

@@ -32,7 +32,7 @@ export class BotManager {
   private tracerMissMat: THREE.LineBasicMaterial;
   private ctx: BotContext;
 
-  constructor(world: World, player: Player) {
+  constructor(world: World, player: Player, sparkColor?: string) {
     this.sparkMat = new THREE.SpriteMaterial({
       map: makeSparkLocal(),
       transparent: true,
@@ -40,6 +40,8 @@ export class BotManager {
       fog: false,
       depthWrite: false,
     });
+    // 特效火花色（若提供则染色，否则保持原金黄）
+    if (sparkColor) this.sparkMat.color.set(sparkColor);
     this.tracerHitMat = new THREE.LineBasicMaterial({
       color: 0xffe48a,
       transparent: true,

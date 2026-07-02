@@ -74,6 +74,9 @@ export class GameScene {
     const baseDef = WEAPONS[weaponId];
     const attCfg = inventory.getAttachments(weaponId);
     this.weaponDef = applyAttachments(baseDef, attCfg);
+    // 商城：读取已装备的皮肤调色板 + 特效
+    const skin = inventory.getEquippedSkin();
+    const effect = inventory.getEquippedEffect();
     this.world = new World(store.settings.fogDensity, mapId);
     // 非据点模式隐藏据点光柱与占领环
     if (!MODES[mode].hasCapture) {
@@ -86,8 +89,8 @@ export class GameScene {
 
     this.player = new Player(this.camera, this.op);
     this.player.team = "alpha";
-    this.weapon = new Weapon(this.camera, this.weaponDef, attCfg);
-    this.bots = new BotManager(this.world, this.player);
+    this.weapon = new Weapon(this.camera, this.weaponDef, attCfg, skin.palette, effect);
+    this.bots = new BotManager(this.world, this.player, effect.spark);
     this.scene.add(this.bots.group);
 
     // 靶场模式：布置靶标系统

@@ -1,7 +1,8 @@
 import * as THREE from "three";
-import { makeWeaponSprite, makeMuzzleFlash } from "./textures";
+import { makeWeaponSprite, makeMuzzleFlash, makeMuzzleFlashWithEffect, type SkinPalette } from "./textures";
 import type { WeaponDef, WeaponType } from "./operators";
 import type { WeaponAttachmentConfig } from "./attachments";
+import type { EffectDef } from "./skins";
 
 export class Weapon {
   viewmodel: THREE.Sprite;
@@ -47,7 +48,13 @@ export class Weapon {
   recoilYaw = 0; // 当前累积水平后坐力(弧度，作用于 yaw)
   adsT = 0; // 瞄准插值 0..1
 
-  constructor(camera: THREE.Camera, w: WeaponDef, attCfg?: WeaponAttachmentConfig) {
+  constructor(
+    camera: THREE.Camera,
+    w: WeaponDef,
+    attCfg?: WeaponAttachmentConfig,
+    skinPalette?: SkinPalette,
+    effect?: EffectDef,
+  ) {
     this.magSize = w.magSize;
     this.ammo = w.magSize;
     this.reserveAmmo = w.reserveAmmo;
@@ -71,7 +78,7 @@ export class Weapon {
     this.moveSpreadMult = w.moveSpreadMult;
 
     this.vmMat = new THREE.SpriteMaterial({
-      map: makeWeaponSprite(w.weaponType, attCfg),
+      map: makeWeaponSprite(w.weaponType, attCfg, skinPalette),
       transparent: true,
       fog: false,
       depthTest: false,
@@ -83,8 +90,10 @@ export class Weapon {
     this.viewmodel.renderOrder = 999;
     camera.add(this.viewmodel);
 
+    // 枪口火光：有特效则按特效配色生成，否则用默认
+    const muzzleTex = effect ? makeMuzzleFlashWithEffect(effect) : makeMuzzleFlash();
     this.muzzleMat = new THREE.SpriteMaterial({
-      map: makeMuzzleFlash(),
+      map: muzzleTex,
       transparent: true,
       blending: THREE.AdditiveBlending,
       fog: false,

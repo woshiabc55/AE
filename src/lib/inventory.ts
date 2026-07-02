@@ -24,6 +24,14 @@ import {
   todayKey,
   type OpType,
 } from "@/game/operations";
+import {
+  SKINS,
+  EFFECTS,
+  DEFAULT_SKIN,
+  DEFAULT_EFFECT,
+  type SkinDef,
+  type EffectDef,
+} from "@/game/skins";
 
 // 玩家档案（联机同步单元）
 export interface PlayerProfile {
@@ -51,6 +59,11 @@ export interface PlayerProfile {
   operationClaimed: string[]; // 已领取奖励的 opId(战役行动)
   operationDay: string; // 每日行动所属日期(YYYY-MM-DD)，跨日重置
   operationDailyClaimed: string[]; // 今日已领取的每日行动 opId
+  // —— 商城：皮肤 + 特效 ——
+  unlockedSkins: string[]; // 已解锁皮肤 ID
+  unlockedEffects: string[]; // 已解锁特效 ID
+  equippedSkin: string; // 当前装备的皮肤 ID（全局，作用于所有武器）
+  equippedEffect: string; // 当前装备的特效 ID
 }
 
 const KEY_PROFILE = "delta_profile";
@@ -75,6 +88,10 @@ const DEFAULT_PROFILE: PlayerProfile = {
   operationClaimed: [],
   operationDay: todayKey(),
   operationDailyClaimed: [],
+  unlockedSkins: ["skin_default"],
+  unlockedEffects: ["fx_default"],
+  equippedSkin: "skin_default",
+  equippedEffect: "fx_default",
 };
 
 function genId(): string {
@@ -104,6 +121,10 @@ function loadProfile(): PlayerProfile {
       operationClaimed: parsed.operationClaimed || [],
       operationDay: parsed.operationDay || todayKey(),
       operationDailyClaimed: parsed.operationDailyClaimed || [],
+      unlockedSkins: parsed.unlockedSkins || ["skin_default"],
+      unlockedEffects: parsed.unlockedEffects || ["fx_default"],
+      equippedSkin: parsed.equippedSkin || "skin_default",
+      equippedEffect: parsed.equippedEffect || "fx_default",
     };
   } catch {
     return { ...DEFAULT_PROFILE, weaponAttachments: {} };
@@ -317,6 +338,75 @@ export const inventory = {
     p.level = Math.floor(p.xp / 1000) + 1;
     saveProfile(p);
     return { ok: true, reward: op.reward };
+  },
+  // —— 商城：皮肤 / 特效 ——
+  // 列出所有皮肤及拥有状态
+  listSkins(): { def: SkinDef; owned: boolean; equipped: boolean }[] {
+    const p = loadProfile();
+    return Object.values(SKINS).map((def) => ({
+      def,
+      owned: p.unlockedSkins.includes(def.id),
+      equipped: p.equippedSkin === def.id,
+    }));
+  },
+  // 列出所有特效及拥有状态
+  listEffects(): { def: EffectDef; owned: boolean; equipped: boolean }[] {
+    const p = loadProfile();
+    return Object.values(EFFECTS).map((def) => ({
+      def,
+      owned: p.unlockedEffects.includes(def.id),
+      equipped: p.equippedEffect === def.id,
+    }));
+  },
+  // 解锁皮肤
+  unlockSkin(skinId: string): { ok: boolean; reason?: string } {
+    const p = loadProfile();
+    if (p.unlockedSkins.includes(skinId)) return { ok: false, reason: "已拥有" };
+    const def = SKINS[skinId];
+    if (!def) return { ok: false, reason: "皮肤不存在" };
+    if (p.currency < def.price) return { ok: false, reason: "货币不足" };
+    p.currency -= def.price;
+    p.unlockedSkins.push(skinId);
+    saveProfile(p);
+    return { ok: true };
+  },
+  // 解锁特效
+  unlockEffect(effectId: string): { ok: boolean; reason?: string } {
+    const p = loadProfile();
+    if (p.unlockedEffects.includes(effectId)) return { ok: false, reason: "已拥有" };
+    const def = EFFECTS[effectId];
+    if (!def) return { ok: false, reason: "特效不存在" };
+    if (p.currency < def.price) return { ok: false, reason: "货币不足" };
+    p.currency -= def.price;
+    p.unlockedEffects.push(effectId);
+    saveProfile(p);
+    return { ok: true };
+  },
+  // 装备皮肤（需先拥有）
+  equipSkin(skinId: string): { ok: boolean; reason?: string } {
+    const p = loadProfile();
+    if (!p.unlockedSkins.includes(skinId)) return { ok: false, reason: "未解锁" };
+    if (!SKINS[skinId]) return { ok: false, reason: "皮肤不存在" };
+    p.equippedSkin = skinId;
+    saveProfile(p);
+    return { ok: true };
+  },
+  // 装备特效（需先拥有）
+  equipEffect(effectId: string): { ok: boolean; reason?: string } {
+    const p = loadProfile();
+    if (!p.unlockedEffects.includes(effectId)) return { ok: false, reason: "未解锁" };
+    if (!EFFECTS[effectId]) return { ok: false, reason: "特效不存在" };
+    p.equippedEffect = effectId;
+    saveProfile(p);
+    return { ok: true };
+  },
+  // 获取当前装备的皮肤定义（GameScene 渲染用）
+  getEquippedSkin(): SkinDef {
+    return SKINS[loadProfile().equippedSkin] || SKINS[DEFAULT_SKIN];
+  },
+  // 获取当前装备的特效定义
+  getEquippedEffect(): EffectDef {
+    return EFFECTS[loadProfile().equippedEffect] || EFFECTS[DEFAULT_EFFECT];
   },
   reset() {
     saveProfile({ ...DEFAULT_PROFILE, playerId: genId() });

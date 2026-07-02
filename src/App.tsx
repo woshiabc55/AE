@@ -5,6 +5,8 @@ import { OperatorSelect } from "@/components/OperatorSelect";
 import { Inventory } from "@/components/Inventory";
 import { Gunsmith } from "@/components/Gunsmith";
 import { Operations } from "@/components/Operations";
+import { Shop } from "@/components/Shop";
+import { Architecture } from "@/components/Architecture";
 import { GameCanvas } from "@/components/GameCanvas";
 import { ResultScreen } from "@/components/ResultScreen";
 
@@ -19,6 +21,8 @@ export default function App() {
       {gameState === "inventory" && <Inventory />}
       {gameState === "gunsmith" && <Gunsmith />}
       {gameState === "operations" && <Operations />}
+      {gameState === "shop" && <Shop />}
+      {gameState === "architecture" && <Architecture />}
       {(gameState === "playing" || gameState === "paused") && <GameCanvas />}
       {gameState === "matchEnd" && <ResultScreen />}
     </div>
