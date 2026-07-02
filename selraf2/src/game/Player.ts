@@ -130,6 +130,8 @@ export class Player {
     this.isSprinting = sprinting;
     let sp = this.speed * (sprinting ? 1.4 : 1) * (aiming ? 0.5 : 1);
     if (sprinting) sp *= 1.3;
+    // 水域减速（基于当前位置）
+    if (world.isOnWater(this.position.x, this.position.z)) sp *= 0.5;
     const cosY = Math.cos(this.yaw);
     const sinY = Math.sin(this.yaw);
     // forward: -z in local

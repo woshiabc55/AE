@@ -59,6 +59,11 @@ export class GameScene {
   private stealthKillsThisMission = 0;
   private alertLevel = 0;
   private cheatMode: boolean;
+  // 光效：手电筒 + 枪口动态点光
+  private flashlight: THREE.SpotLight;
+  private flashlightOn = false;
+  private muzzleLight: THREE.PointLight;
+  private radDamageAccum = 0;
   // 音频状态
   private prevOnGround = true;
   private prevReloading = false;
@@ -67,6 +72,7 @@ export class GameScene {
   private prevCaptureOwner: "alpha" | "bravo" | "neutral" = "neutral";
   private handleResize = () => this.onResize();
   private handleTabKey: (e: KeyboardEvent) => void;
+  private handleFlashlightKey: (e: KeyboardEvent) => void;
   public onLockChange?: (locked: boolean) => void;
 
   constructor(container: HTMLElement, op: OperatorClass, mapId: string, chapterId: string, missionId: string) {
@@ -93,7 +99,15 @@ export class GameScene {
         e.preventDefault();
       }
     };
+    this.handleFlashlightKey = (e: KeyboardEvent) => {
+      if (e.code === "KeyF" && useGameStore.getState().gameState === "playing") {
+        this.flashlightOn = !this.flashlightOn;
+        this.flashlight.intensity = this.flashlightOn ? 1.6 : 0;
+        audio.play("ui_click");
+      }
+    };
     window.addEventListener("keydown", this.handleTabKey);
+    window.addEventListener("keydown", this.handleFlashlightKey);
     window.addEventListener("resize", this.handleResize);
 
     const opDef = OPERATORS[op];
@@ -111,6 +125,22 @@ export class GameScene {
     this.scene.background = new THREE.Color(MAPS[mapId].fogColor);
     this.scene.add(this.world.group);
     this.scene.add(this.camera);
+
+    // 手电筒：跟随相机的锥光（写实战术风，夜战/封闭地图必备）
+    this.flashlight = new THREE.SpotLight(0xfff4d0, 0, 22, Math.PI / 7, 0.4, 1.2);
+    this.flashlight.position.set(0, 0, 0);
+    this.camera.add(this.flashlight);
+    this.camera.add(this.flashlight.target);
+    this.flashlight.target.position.set(0, 0, -1);
+    // 夜战或封闭地图默认开启手电筒
+    if (MAPS[mapId].features.includes("night") || mapId === "bunker") {
+      this.flashlightOn = true;
+      this.flashlight.intensity = 1.6;
+    }
+    // 枪口动态点光：开火时短暂照亮
+    this.muzzleLight = new THREE.PointLight(0xffe48a, 0, 8, 2);
+    this.muzzleLight.position.set(0, -0.15, -1.2);
+    this.camera.add(this.muzzleLight);
 
     this.player = new Player(this.camera, opDef, bonuses);
     this.player.team = "alpha";
@@ -318,6 +348,21 @@ export class GameScene {
       // 警戒度衰减
       this.alertLevel = Math.max(0, this.alertLevel - dt * 2);
       useGameStore.getState().setAlert(this.alertLevel);
+      // 同步警戒度到世界（驱动警报灯）
+      this.world.setAlertLevel(this.alertLevel);
+
+      // 辐射区持续伤害
+      if (this.world.isInRadiation(this.player.position.x, this.player.position.z)) {
+        this.radDamageAccum += dt;
+        if (this.radDamageAccum >= 0.5) {
+          this.radDamageAccum = 0;
+          const died = this.player.takeDamage(4);
+          useGameStore.getState().setDamageFlash(0.6);
+          if (died) this.onMissionEnd(false);
+        }
+      } else {
+        this.radDamageAccum = 0;
+      }
 
       // 拾取物
       this.checkPickups();
@@ -326,6 +371,14 @@ export class GameScene {
       if (this.world.isInExtraction(this.player.position.x, this.player.position.z)) {
         // 撤离目标完成
         this.incrementObjective("extract", 1);
+      }
+
+      // 世界光效动画更新（水域流动/辐射脉动/警报灯/撤离点呼吸）
+      this.world.update(dt, now / 1000, this.player.position.x, this.player.position.z);
+
+      // 枪口点光衰减
+      if (this.muzzleLight.intensity > 0) {
+        this.muzzleLight.intensity = Math.max(0, this.muzzleLight.intensity - dt * 25);
       }
 
       // 同步 store
@@ -351,6 +404,8 @@ export class GameScene {
     gs.setPlayerStatus({ ammo: this.weapon.ammo, reserveAmmo: this.weapon.reserveAmmo });
     // 射击噪音增加警戒度
     this.player.shotNoise += 0.5;
+    // 枪口动态点光：开火瞬间照亮
+    this.muzzleLight.intensity = 2.2;
 
     this.camera.getWorldPosition(_origin);
     this.camera.getWorldDirection(_dir);
@@ -522,8 +577,12 @@ export class GameScene {
     cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.handleResize);
     window.removeEventListener("keydown", this.handleTabKey);
+    window.removeEventListener("keydown", this.handleFlashlightKey);
     this.input.dispose();
     this.weapon.dispose(this.camera);
+    this.camera.remove(this.flashlight);
+    this.camera.remove(this.flashlight.target);
+    this.camera.remove(this.muzzleLight);
     this.enemies.dispose();
     this.world.dispose();
     this.renderer.dispose();

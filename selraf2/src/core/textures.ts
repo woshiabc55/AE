@@ -289,3 +289,138 @@ export function makeWeaponSprite(
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+// 树木 billboard：像素松树/枯树（用于 frost/ridge）
+export function makeTreeSprite(variant: "pine" | "dead" = "pine"): THREE.Texture {
+  const S = 32;
+  const [cv, ctx] = makeCanvas(S);
+  ctx.clearRect(0, 0, S, S);
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, w, h);
+  };
+  // 树干
+  rect(14, 24, 4, 6, "#3a2410");
+  rect(15, 28, 2, 3, "#2a1a08");
+  if (variant === "pine") {
+    // 松树冠：层叠三角
+    const green = "#1a3a1a";
+    const greenH = "#2a5a2a";
+    rect(10, 18, 12, 4, green);
+    rect(12, 17, 8, 1, greenH);
+    rect(8, 13, 16, 5, green);
+    rect(10, 12, 12, 1, greenH);
+    rect(6, 7, 20, 6, green);
+    rect(8, 6, 16, 1, greenH);
+    rect(4, 1, 24, 6, green);
+    rect(6, 0, 20, 1, greenH);
+    // 雪覆
+    rect(10, 0, 12, 1, "#e8f0f5");
+    rect(14, 6, 4, 1, "#e8f0f5");
+  } else {
+    // 枯树：光秃枝桠
+    const brown = "#4a2a14";
+    const brownL = "#6a3a1a";
+    rect(15, 14, 2, 12, brown);
+    // 枝桠
+    rect(8, 10, 8, 2, brown);
+    rect(16, 8, 8, 2, brown);
+    rect(10, 5, 6, 2, brownL);
+    rect(18, 3, 6, 2, brownL);
+    rect(6, 14, 4, 2, brown);
+    rect(22, 16, 4, 2, brown);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 水域纹理：用于 void 地图的虚空能量液
+export function makeWaterTexture(color = "#2a1a4a"): THREE.Texture {
+  const S = 32;
+  const [cv, ctx] = makeCanvas(S);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, S, S);
+  // 涟漪纹路
+  const lighter = shade(color, 30);
+  const darker = shade(color, -20);
+  for (let y = 0; y < S; y += 4) {
+    ctx.fillStyle = (y / 4) % 2 === 0 ? lighter : darker;
+    for (let x = 0; x < S; x += 8) {
+      const off = (y / 4) % 2 === 0 ? 0 : 4;
+      ctx.fillRect(x + off, y, 6, 2);
+    }
+  }
+  // 高光点
+  ctx.fillStyle = shade(color, 60);
+  for (let i = 0; i < 8; i++) {
+    ctx.fillRect(Math.floor(Math.random() * S), Math.floor(Math.random() * S), 1, 1);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+// 辐射区纹理：脉动绿色危险标记
+export function makeRadiationTexture(): THREE.Texture {
+  const S = 32;
+  const [cv, ctx] = makeCanvas(S);
+  ctx.clearRect(0, 0, S, S);
+  // 半透明底
+  ctx.fillStyle = "rgba(61,255,194,0.08)";
+  ctx.fillRect(0, 0, S, S);
+  // 辐射符号三叶
+  ctx.fillStyle = "rgba(61,255,194,0.35)";
+  const cx = 16, cy = 16;
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 120 - 90) * Math.PI / 180;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 10, -Math.PI / 3, Math.PI / 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  // 中心点
+  ctx.fillStyle = "rgba(61,255,194,0.6)";
+  ctx.fillRect(14, 14, 4, 4);
+  // 边框警示纹
+  ctx.fillStyle = "rgba(61,255,194,0.2)";
+  for (let i = 0; i < S; i += 4) {
+    ctx.fillRect(i, 0, 2, 1);
+    ctx.fillRect(i, S - 1, 2, 1);
+    ctx.fillRect(0, i, 1, 2);
+    ctx.fillRect(S - 1, i, 1, 2);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 辅助：颜色明暗调整
+function shade(hex: string, amount: number): string {
+  const m = hex.match(/^#?([0-9a-f]{6})$/i);
+  if (!m) return hex;
+  const num = parseInt(m[1], 16);
+  let r = (num >> 16) + amount;
+  let g = ((num >> 8) & 0xff) + amount;
+  let b = (num & 0xff) + amount;
+  r = Math.max(0, Math.min(255, r));
+  g = Math.max(0, Math.min(255, g));
+  b = Math.max(0, Math.min(255, b));
+  return "#" + ((r << 16) | (g << 8) | b).toString(16).padStart(6, "0");
+}

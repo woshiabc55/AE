@@ -44,6 +44,8 @@ export class Renderer {
       uniforms: {
         tDiffuse: { value: this.renderTarget.texture },
         uResolution: { value: new THREE.Vector2(this.baseWidth, this.baseHeight) },
+        uBloomThreshold: { value: 0.72 },   // 亮度阈值：只有亮于该值的部分辉光
+        uBloomIntensity: { value: 0.55 },   // 辉光强度（写实战术风：克制）
       },
       vertexShader: `
         varying vec2 vUv;
@@ -55,12 +57,46 @@ export class Renderer {
       fragmentShader: `
         uniform sampler2D tDiffuse;
         uniform vec2 uResolution;
+        uniform float uBloomThreshold;
+        uniform float uBloomIntensity;
         varying vec2 vUv;
+
+        // 亮度提取
+        float luminance(vec3 c) {
+          return dot(c, vec3(0.299, 0.587, 0.114));
+        }
+
         void main() {
           vec3 col = texture2D(tDiffuse, vUv).rgb;
-          // 轻微扫描线后处理
+          // === Bloom 辉光：9 邻域采样提取亮区并模糊 ===
+          vec2 texel = 1.0 / uResolution;
+          vec3 bloom = vec3(0.0);
+          float total = 0.0;
+          // 3x3 高斯核近似
+          const float weights[9] = float[](0.0625, 0.125, 0.0625, 0.125, 0.25, 0.125, 0.0625, 0.125, 0.0625);
+          const vec2 offsets[9] = vec2[](
+            vec2(-1.0,-1.0), vec2(0.0,-1.0), vec2(1.0,-1.0),
+            vec2(-1.0, 0.0), vec2(0.0, 0.0), vec2(1.0, 0.0),
+            vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0, 1.0)
+          );
+          for (int i = 0; i < 9; i++) {
+            vec3 sample = texture2D(tDiffuse, vUv + offsets[i] * texel).rgb;
+            float l = luminance(sample);
+            // 只提取超过阈值的亮区作为辉光源
+            float contrib = max(0.0, l - uBloomThreshold) / max(uBloomThreshold, 0.01);
+            bloom += sample * contrib * weights[i];
+            total += weights[i];
+          }
+          bloom = bloom / max(total, 0.01);
+          // 加性叠加辉光
+          col += bloom * uBloomIntensity;
+          // === 扫描线后处理 ===
           float scan = 0.92 + 0.08 * sin(vUv.y * uResolution.y * 3.14159);
           col *= scan;
+          // 轻微暗角强化氛围
+          vec2 d = vUv - 0.5;
+          float vignette = 1.0 - dot(d, d) * 0.6;
+          col *= vignette;
           gl_FragColor = vec4(col, 1.0);
         }
       `,
