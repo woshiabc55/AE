@@ -3,6 +3,7 @@ import { MainMenu } from "@/components/MainMenu";
 import { ModeSelect } from "@/components/ModeSelect";
 import { OperatorSelect } from "@/components/OperatorSelect";
 import { Inventory } from "@/components/Inventory";
+import { Gunsmith } from "@/components/Gunsmith";
 import { GameCanvas } from "@/components/GameCanvas";
 import { ResultScreen } from "@/components/ResultScreen";
 
@@ -15,6 +16,7 @@ export default function App() {
       {gameState === "mode" && <ModeSelect />}
       {gameState === "operator" && <OperatorSelect />}
       {gameState === "inventory" && <Inventory />}
+      {gameState === "gunsmith" && <Gunsmith />}
       {(gameState === "playing" || gameState === "paused") && <GameCanvas />}
       {gameState === "matchEnd" && <ResultScreen />}
     </div>

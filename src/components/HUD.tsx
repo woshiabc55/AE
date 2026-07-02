@@ -40,6 +40,9 @@ export function HUD() {
   const hasCapture = modeDef.hasCapture;
   const noRespawn = !modeDef.respawn;
   const isExtraction = match.mode === "extraction";
+  const isRange = match.mode === "range";
+  // 靶场统计
+  const accuracy = match.rangeShots > 0 ? Math.round((match.rangeHits / match.rangeShots) * 100) : 0;
   // 友军/敌军存活数（单命模式展示）
   const aliveAlpha = teammates.filter((t) => t.alive).length + (alive ? 1 : 0);
   // 占领进度归一到 0..1（中心为 0.5）
@@ -66,115 +69,150 @@ export function HUD() {
         }}
       />
 
-      {/* 顶部中央：双方计数 + 回合分 + (据点模式)占领条 */}
+      {/* 顶部中央：双方计数 + 回合分 + (据点模式)占领条 / 靶场统计 */}
       <div className="absolute left-1/2 top-4 -translate-x-1/2">
-        <div className="flex items-center gap-4">
-          {/* 友军计数：据点/死斗=票券，单命=存活数 */}
-          <div className="text-right">
-            <div className="font-pixel text-[9px] text-alpha-400/70">ALPHA</div>
-            <div className="font-term text-2xl text-alpha-400 text-glow-alpha leading-none">
-              {noRespawn ? aliveAlpha : match.ticketsAlpha}
+        {isRange ? (
+          <div className="flex items-center gap-6 px-4 py-2 border-2 border-tac-700/60 bg-void-900/70">
+            <div className="text-center">
+              <div className="font-pixel text-[8px] text-tac-400/60">命中</div>
+              <div className="font-term text-xl text-tac-400 text-glow-tac leading-none">
+                {match.rangeHits}
+              </div>
             </div>
-          </div>
-          {/* 回合分 */}
-          <div className="flex items-center gap-1">
-            {Array.from({ length: modeDef.matchTarget }).map((_, i) => (
-              <div
-                key={i}
-                className={`h-3 w-3 border border-alpha-500 ${i < match.scoreAlpha ? "bg-alpha-500 shadow-glowAlpha" : "bg-void-800"}`}
-              />
-            ))}
-            <span className="font-pixel text-[10px] text-tac-400/60 mx-2">VS</span>
-            {Array.from({ length: modeDef.matchTarget }).map((_, i) => (
-              <div
-                key={i}
-                className={`h-3 w-3 border border-bravo-500 ${i < match.scoreBravo ? "bg-bravo-500 shadow-glowBravo" : "bg-void-800"}`}
-              />
-            ))}
-          </div>
-          {/* 敌军计数 */}
-          <div className="text-left">
-            <div className="font-pixel text-[9px] text-bravo-400/70">BRAVO</div>
-            <div className="font-term text-2xl text-bravo-400 text-glow-bravo leading-none">
-              {noRespawn ? match.aliveBravo : match.ticketsBravo}
+            <div className="text-center">
+              <div className="font-pixel text-[8px] text-gold-400/70">爆头</div>
+              <div className="font-term text-xl text-gold-400 text-glow-gold leading-none">
+                {match.rangeHeadshots}
+              </div>
             </div>
-          </div>
-        </div>
-        {/* 进度条：据点模式=占领条 / 撤离模式=物资条 / 其他=空 */}
-        {hasCapture ? (
-          <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
-            <div className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-void-600" />
-            <div
-              className={`absolute top-0 h-full ${capOwnerColor} transition-all`}
-              style={{
-                left: match.captureProgress >= 0 ? "50%" : `${capPct * 100}%`,
-                width: `${Math.abs(match.captureProgress) / 2}%`,
-              }}
-            />
-          </div>
-        ) : isExtraction ? (
-          <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
-            <div
-              className={`absolute top-0 h-full transition-all ${match.extractionActive ? "bg-tac-500" : "bg-gold-500"}`}
-              style={{ left: 0, width: `${lootPct}%` }}
-            />
-            <div className="absolute inset-0 flex items-center justify-center font-pixel text-[8px] text-tac-100">
-              物资 {match.lootValue}/{match.lootTarget}
+            <div className="text-center">
+              <div className="font-pixel text-[8px] text-tac-400/60">射击</div>
+              <div className="font-term text-xl text-tac-400/80 leading-none">
+                {match.rangeShots}
+              </div>
+            </div>
+            <div className="text-center">
+              <div className="font-pixel text-[8px] text-alpha-400/70">命中率</div>
+              <div className="font-term text-xl text-alpha-400 text-glow-alpha leading-none">
+                {accuracy}%
+              </div>
             </div>
           </div>
         ) : (
-          <div className="mt-1 h-3 w-72" />
-        )}
-        <div className="mt-1 text-center font-pixel text-[8px] text-gold-400/70">
-          {match.phase === "prep"
-            ? `准备 ${Math.ceil(match.phaseTimer)}s`
-            : match.phase === "roundOver"
-              ? "回合结算"
-              : isExtraction
-                ? match.extractionActive
-                  ? "撤离点已激活"
-                  : "搜刮物资"
-                : noRespawn
-                  ? "全歼对方"
-                  : hasCapture
-                    ? "据点争夺"
-                    : "击杀压制"}
-        </div>
-      </div>
-
-      {/* 左上：队友状态 */}
-      <div className="absolute left-4 top-4 flex flex-col gap-1">
-        <div className="font-pixel text-[8px] text-tac-400/70 mb-1">SQUAD</div>
-        {/* 玩家自身 */}
-        <div className="flex items-center gap-2">
-          <div className={`h-2 w-2 ${alive ? "bg-tac-400" : "bg-bravo-500"}`} />
-          <span className="font-term text-base text-tac-400">{OP_LABEL[selectedOp]}(你)</span>
-        </div>
-        {teammates.map((t) => (
-          <div key={t.id} className="flex items-center gap-2">
-            <div className={`h-2 w-2 ${t.alive ? "bg-alpha-400" : "bg-void-600"}`} />
-            <span className={`font-term text-base ${t.alive ? "text-alpha-400" : "text-void-600 line-through"}`}>
-              {OP_LABEL[t.op]}
-            </span>
-            {t.alive && (
-              <div className="h-1 w-12 bg-void-800">
+          <>
+            <div className="flex items-center gap-4">
+              {/* 友军计数：据点/死斗=票券，单命=存活数 */}
+              <div className="text-right">
+                <div className="font-pixel text-[9px] text-alpha-400/70">ALPHA</div>
+                <div className="font-term text-2xl text-alpha-400 text-glow-alpha leading-none">
+                  {noRespawn ? aliveAlpha : match.ticketsAlpha}
+                </div>
+              </div>
+              {/* 回合分 */}
+              <div className="flex items-center gap-1">
+                {Array.from({ length: modeDef.matchTarget }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={`h-3 w-3 border border-alpha-500 ${i < match.scoreAlpha ? "bg-alpha-500 shadow-glowAlpha" : "bg-void-800"}`}
+                  />
+                ))}
+                <span className="font-pixel text-[10px] text-tac-400/60 mx-2">VS</span>
+                {Array.from({ length: modeDef.matchTarget }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={`h-3 w-3 border border-bravo-500 ${i < match.scoreBravo ? "bg-bravo-500 shadow-glowBravo" : "bg-void-800"}`}
+                  />
+                ))}
+              </div>
+              {/* 敌军计数 */}
+              <div className="text-left">
+                <div className="font-pixel text-[9px] text-bravo-400/70">BRAVO</div>
+                <div className="font-term text-2xl text-bravo-400 text-glow-bravo leading-none">
+                  {noRespawn ? match.aliveBravo : match.ticketsBravo}
+                </div>
+              </div>
+            </div>
+            {/* 进度条：据点模式=占领条 / 撤离模式=物资条 / 其他=空 */}
+            {hasCapture ? (
+              <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
+                <div className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-void-600" />
                 <div
-                  className="h-full bg-alpha-500"
-                  style={{ width: `${(t.hp / t.maxHp) * 100}%` }}
+                  className={`absolute top-0 h-full ${capOwnerColor} transition-all`}
+                  style={{
+                    left: match.captureProgress >= 0 ? "50%" : `${capPct * 100}%`,
+                    width: `${Math.abs(match.captureProgress) / 2}%`,
+                  }}
                 />
               </div>
+            ) : isExtraction ? (
+              <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
+                <div
+                  className={`absolute top-0 h-full transition-all ${match.extractionActive ? "bg-tac-500" : "bg-gold-500"}`}
+                  style={{ left: 0, width: `${lootPct}%` }}
+                />
+                <div className="absolute inset-0 flex items-center justify-center font-pixel text-[8px] text-tac-100">
+                  物资 {match.lootValue}/{match.lootTarget}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-1 h-3 w-72" />
             )}
-          </div>
-        ))}
+            <div className="mt-1 text-center font-pixel text-[8px] text-gold-400/70">
+              {match.phase === "prep"
+                ? `准备 ${Math.ceil(match.phaseTimer)}s`
+                : match.phase === "roundOver"
+                  ? "回合结算"
+                  : isExtraction
+                    ? match.extractionActive
+                      ? "撤离点已激活"
+                      : "搜刮物资"
+                    : noRespawn
+                      ? "全歼对方"
+                      : hasCapture
+                        ? "据点争夺"
+                        : "击杀压制"}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* 右上：K/D */}
-      <div className="absolute right-4 top-4 text-right">
-        <div className="font-pixel text-[8px] text-tac-400/70">K / D</div>
-        <div className="font-term text-xl text-gold-400 text-glow-gold leading-none">
-          {kills} <span className="text-void-600">/</span> {deaths}
+      {/* 左上：队友状态（靶场模式隐藏） */}
+      {!isRange && (
+        <div className="absolute left-4 top-4 flex flex-col gap-1">
+          <div className="font-pixel text-[8px] text-tac-400/70 mb-1">SQUAD</div>
+          {/* 玩家自身 */}
+          <div className="flex items-center gap-2">
+            <div className={`h-2 w-2 ${alive ? "bg-tac-400" : "bg-bravo-500"}`} />
+            <span className="font-term text-base text-tac-400">{OP_LABEL[selectedOp]}(你)</span>
+          </div>
+          {teammates.map((t) => (
+            <div key={t.id} className="flex items-center gap-2">
+              <div className={`h-2 w-2 ${t.alive ? "bg-alpha-400" : "bg-void-600"}`} />
+              <span className={`font-term text-base ${t.alive ? "text-alpha-400" : "text-void-600 line-through"}`}>
+                {OP_LABEL[t.op]}
+              </span>
+              {t.alive && (
+                <div className="h-1 w-12 bg-void-800">
+                  <div
+                    className="h-full bg-alpha-500"
+                    style={{ width: `${(t.hp / t.maxHp) * 100}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
         </div>
-      </div>
+      )}
+
+      {/* 右上：K/D（靶场模式隐藏，统计已在顶部） */}
+      {!isRange && (
+        <div className="absolute right-4 top-4 text-right">
+          <div className="font-pixel text-[8px] text-tac-400/70">K / D</div>
+          <div className="font-term text-xl text-gold-400 text-glow-gold leading-none">
+            {kills} <span className="text-void-600">/</span> {deaths}
+          </div>
+        </div>
+      )}
 
       {/* 中央准星 + 命中/击杀标记 */}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">

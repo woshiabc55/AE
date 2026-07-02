@@ -113,6 +113,9 @@ export function MainMenu() {
             <PixelButton variant="primary" onClick={() => goTo("mode")}>
               进入作战
             </PixelButton>
+            <PixelButton variant="alpha" onClick={() => goTo("gunsmith")}>
+              枪匠改装
+            </PixelButton>
             <PixelButton variant="alpha" onClick={() => goTo("inventory")}>
               武器仓库
             </PixelButton>

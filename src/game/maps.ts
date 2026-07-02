@@ -4,8 +4,12 @@
 export const CELL = 4; // 单元格边长(3D 单位)
 export const WALL_H = 5; // 墙/建筑高
 
+export type MapId = "alpha" | "industrial";
+
 // 网格符号：# 墙/建筑  . 地面  A 友军基地  B 敌军基地  O 中央据点
-export const MAP_ROWS: string[] = [
+
+// —— 地图 1：ALPHA 战场（原始 25x13）——
+const MAP_ALPHA_ROWS: string[] = [
   "#########################",
   "#A.......#.......#......B#",
   "#A.......#.......#......B#",
@@ -21,6 +25,71 @@ export const MAP_ROWS: string[] = [
   "#########################",
 ];
 
+// —— 地图 2：工业区（35x19，大型）——
+// 仓库区 + 集装箱堆场 + 管道走廊 + 中央据点
+const MAP_INDUSTRIAL_ROWS: string[] = [
+  "###################################",
+  "#A....##....#..........#....##...B#",
+  "#A....##....#..........#....##...B#",
+  "#A....##....##........##....##...B#",
+  "#......##........OOOO........##...#",
+  "#......##........OOOO........##...#",
+  "#..........####........####.......#",
+  "#....######..............######....#",
+  "#....#....#..............#....#....#",
+  "#....#....#..............#....#....#",
+  "#....######..............######....#",
+  "#..........####........####.......#",
+  "#......##........OOOO........##...#",
+  "#......##........OOOO........##...#",
+  "#B....##....##........##....##...A#",
+  "#B....##....#..........#....##...A#",
+  "#B....##....#..........#....##...A#",
+  "###################################",
+];
+
+export interface MapDef {
+  id: MapId;
+  name: string;
+  code: string;
+  desc: string;
+  rows: string[];
+  fogColor: number;
+  skyTop: string;
+  skyMid: string;
+  skyBot: string;
+  accent: "tac" | "alpha" | "bravo" | "gold" | "warn";
+}
+
+export const MAPS: Record<MapId, MapDef> = {
+  alpha: {
+    id: "alpha",
+    name: "ALPHA 战场",
+    code: "ALPHA FIELD",
+    desc: "经典战术战场，对称布局，中央据点争夺。",
+    rows: MAP_ALPHA_ROWS,
+    fogColor: 0x0d1410,
+    skyTop: "#0a1410",
+    skyMid: "#101a14",
+    skyBot: "#1a261a",
+    accent: "tac",
+  },
+  industrial: {
+    id: "industrial",
+    name: "工业区",
+    code: "INDUSTRIAL ZONE",
+    desc: "大型仓库与集装箱堆场，多通道复杂交战。",
+    rows: MAP_INDUSTRIAL_ROWS,
+    fogColor: 0x100c0a,
+    skyTop: "#0c0a08",
+    skyMid: "#1a1410",
+    skyBot: "#261a14",
+    accent: "warn",
+  },
+};
+
+export const MAP_LIST = Object.values(MAPS);
+
 export interface ParsedMap {
   grid: number[][]; // 1=墙 0=地
   cols: number;
@@ -32,9 +101,10 @@ export interface ParsedMap {
   halfH: number;
 }
 
-export function parseMap(): ParsedMap {
-  const rows = MAP_ROWS.length;
-  const cols = MAP_ROWS[0].length;
+export function parseMap(mapId: MapId = "alpha"): ParsedMap {
+  const def = MAPS[mapId];
+  const rows = def.rows.length;
+  const cols = def.rows[0].length;
   const grid: number[][] = [];
   const alphaSpawns: { x: number; z: number }[] = [];
   const bravoSpawns: { x: number; z: number }[] = [];
@@ -45,7 +115,7 @@ export function parseMap(): ParsedMap {
   for (let r = 0; r < rows; r++) {
     grid[r] = [];
     for (let c = 0; c < cols; c++) {
-      const ch = MAP_ROWS[r][c];
+      const ch = def.rows[r][c];
       if (ch === "#") grid[r][c] = 1;
       else grid[r][c] = 0;
       if (ch === "A") alphaSpawns.push(toWorld(r, c, rows, cols));

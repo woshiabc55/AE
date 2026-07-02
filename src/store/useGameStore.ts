@@ -2,9 +2,10 @@ import { create } from "zustand";
 import { storage, type GameSettings, type CareerStats } from "@/lib/storage";
 import { OPERATORS, WEAPONS, type OperatorClass, type Team } from "@/game/operators";
 import { MODES, type GameMode } from "@/game/modes";
+import { type MapId } from "@/game/maps";
 import { inventory } from "@/lib/inventory";
 
-export type GameState = "menu" | "mode" | "operator" | "inventory" | "playing" | "paused" | "matchEnd";
+export type GameState = "menu" | "mode" | "operator" | "inventory" | "gunsmith" | "playing" | "paused" | "matchEnd";
 
 export interface TeammateInfo {
   id: number;
@@ -33,6 +34,10 @@ export interface MatchInfo {
   extractionActive: boolean;
   extractionProgress: number; // 0..3 秒
   inExtractionZone: boolean; // 玩家当前是否在撤离区内
+  // 靶场模式
+  rangeHits: number;
+  rangeHeadshots: number;
+  rangeShots: number;
 }
 
 interface GameStore {
@@ -41,6 +46,7 @@ interface GameStore {
   career: CareerStats;
   selectedOp: OperatorClass;
   selectedMode: GameMode;
+  selectedMap: MapId;
   // 玩家实时状态
   hp: number;
   maxHp: number;
@@ -76,6 +82,7 @@ interface GameStore {
   setSettings: (s: Partial<GameSettings>) => void;
   selectOp: (op: OperatorClass) => void;
   selectMode: (m: GameMode) => void;
+  selectMap: (m: MapId) => void;
   goTo: (s: GameState) => void;
   startMatch: (op: OperatorClass, mode: GameMode) => void;
   setPlayerStatus: (p: Partial<Pick<GameStore, "hp" | "maxHp" | "armor" | "ammo" | "magSize" | "reserveAmmo" | "reloading" | "kills" | "deaths" | "alive" | "respawnTimer" | "sprinting" | "ads" | "weaponName">>) => void;
@@ -113,6 +120,9 @@ const freshMatch = (mode: GameMode): MatchInfo => {
     extractionActive: false,
     extractionProgress: 0,
     inExtractionZone: false,
+    rangeHits: 0,
+    rangeHeadshots: 0,
+    rangeShots: 0,
   };
 };
 
@@ -122,6 +132,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   career: storage.loadCareer(),
   selectedOp: "assault",
   selectedMode: "capture",
+  selectedMap: "alpha",
   hp: 100,
   maxHp: 100,
   armor: 0.25,
@@ -154,6 +165,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
   selectOp: (op) => set({ selectedOp: op }),
   selectMode: (m) => set({ selectedMode: m }),
+  selectMap: (m) => set({ selectedMap: m }),
 
   goTo: (s) => set({ gameState: s, banner: null }),
 

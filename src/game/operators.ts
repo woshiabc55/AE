@@ -25,6 +25,7 @@ export interface WeaponDef {
   moveSpreadMult: number;
   headMult: number;
   range: number;
+  reloadTime: number; // 装弹时间(秒)
   desc: string;
 }
 
@@ -36,7 +37,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 30, reserveAmmo: 120, fireDelay: 0.11, damage: 22,
     baseSpread: 0.010, bloom: 0.0045, bloomMax: 0.065, bloomRecover: 0.20,
     recoil: 0.0060, recoilRecover: 0.10, adsFov: 55, adsSpreadMult: 0.30,
-    moveSpreadMult: 2.0, headMult: 2.0, range: 55,
+    moveSpreadMult: 2.0, headMult: 2.0, range: 55, reloadTime: 2.0,
     desc: "均衡型突击步枪，中距稳定输出。",
   },
   ar_rx9: {
@@ -44,7 +45,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 25, reserveAmmo: 100, fireDelay: 0.085, damage: 18,
     baseSpread: 0.014, bloom: 0.0050, bloomMax: 0.075, bloomRecover: 0.22,
     recoil: 0.0050, recoilRecover: 0.11, adsFov: 58, adsSpreadMult: 0.35,
-    moveSpreadMult: 1.6, headMult: 1.8, range: 42,
+    moveSpreadMult: 1.6, headMult: 1.8, range: 42, reloadTime: 1.8,
     desc: "高射速近战型，机动性佳，远距衰减明显。",
   },
   // —— 战术步枪 / 精确射手 DMR ——
@@ -53,7 +54,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 20, reserveAmmo: 90, fireDelay: 0.16, damage: 34,
     baseSpread: 0.005, bloom: 0.0020, bloomMax: 0.030, bloomRecover: 0.13,
     recoil: 0.0120, recoilRecover: 0.07, adsFov: 40, adsSpreadMult: 0.18,
-    moveSpreadMult: 3.0, headMult: 2.5, range: 72,
+    moveSpreadMult: 3.0, headMult: 2.5, range: 72, reloadTime: 2.2,
     desc: "高单发伤害，配瞄准镜，侧翼穿插利器。",
   },
   dmr_km4: {
@@ -61,7 +62,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 15, reserveAmmo: 75, fireDelay: 0.13, damage: 40,
     baseSpread: 0.006, bloom: 0.0030, bloomMax: 0.040, bloomRecover: 0.14,
     recoil: 0.0140, recoilRecover: 0.06, adsFov: 38, adsSpreadMult: 0.20,
-    moveSpreadMult: 3.2, headMult: 2.4, range: 78,
+    moveSpreadMult: 3.2, headMult: 2.4, range: 78, reloadTime: 2.4,
     desc: "更高单发伤害，射速略快，后坐力更强。",
   },
   // —— 轻机枪 LMG ——
@@ -70,7 +71,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 50, reserveAmmo: 200, fireDelay: 0.09, damage: 16,
     baseSpread: 0.020, bloom: 0.0070, bloomMax: 0.095, bloomRecover: 0.24,
     recoil: 0.0050, recoilRecover: 0.12, adsFov: 62, adsSpreadMult: 0.45,
-    moveSpreadMult: 2.8, headMult: 1.5, range: 45,
+    moveSpreadMult: 2.8, headMult: 1.5, range: 45, reloadTime: 3.0,
     desc: "大弹匣火力压制，机动慢，担任前线据点。",
   },
   lmg_k24: {
@@ -78,7 +79,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 75, reserveAmmo: 225, fireDelay: 0.10, damage: 18,
     baseSpread: 0.018, bloom: 0.0060, bloomMax: 0.080, bloomRecover: 0.20,
     recoil: 0.0055, recoilRecover: 0.10, adsFov: 60, adsSpreadMult: 0.42,
-    moveSpreadMult: 3.0, headMult: 1.5, range: 50,
+    moveSpreadMult: 3.0, headMult: 1.5, range: 50, reloadTime: 3.4,
     desc: "超大弹匣持续压制，单发略强，最慢机动。",
   },
   // —— 冲锋枪 SMG（撤离模式拾取/解锁）——
@@ -87,7 +88,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 35, reserveAmmo: 140, fireDelay: 0.07, damage: 14,
     baseSpread: 0.016, bloom: 0.0050, bloomMax: 0.080, bloomRecover: 0.26,
     recoil: 0.0040, recoilRecover: 0.12, adsFov: 60, adsSpreadMult: 0.40,
-    moveSpreadMult: 1.4, headMult: 1.8, range: 32,
+    moveSpreadMult: 1.4, headMult: 1.8, range: 32, reloadTime: 1.6,
     desc: "极高射速近战，移动散布小，室内清扫利器。",
   },
   // —— 狙击枪（撤离模式高价值拾取）——
@@ -96,7 +97,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     magSize: 5, reserveAmmo: 25, fireDelay: 1.2, damage: 95,
     baseSpread: 0.0008, bloom: 0.0010, bloomMax: 0.010, bloomRecover: 0.08,
     recoil: 0.0400, recoilRecover: 0.04, adsFov: 22, adsSpreadMult: 0.05,
-    moveSpreadMult: 6.0, headMult: 2.5, range: 120,
+    moveSpreadMult: 6.0, headMult: 2.5, range: 120, reloadTime: 3.2,
     desc: "一击致命，必须开镜，极度依赖站位。",
   },
 };

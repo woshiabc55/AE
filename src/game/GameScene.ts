@@ -6,8 +6,11 @@ import { Weapon } from "./Weapon";
 import { Input } from "./Input";
 import { BotManager } from "./BotManager";
 import { MatchManager } from "./MatchManager";
+import { TargetManager } from "./Targets";
 import { OPERATORS, WEAPONS, type OperatorClass, type WeaponDef } from "./operators";
 import { MODES, type GameMode } from "./modes";
+import { MAPS, type MapId } from "./maps";
+import { applyAttachments } from "./attachments";
 import { useGameStore } from "@/store/useGameStore";
 import { inventory } from "@/lib/inventory";
 
@@ -35,15 +38,18 @@ export class GameScene {
   private disposed = false;
   private op: OperatorDef_ext;
   private mode: GameMode;
+  private mapId: MapId;
   private weaponDef: WeaponDef;
   // 玩家重生票已扣除标记
   private playerDeathCharged = false;
   // 物资拾取状态（与 world.lootSpawns 一一对应）
   private lootCollected: boolean[] = [];
   private isExtraction = false;
+  private isRange = false;
+  private targets: TargetManager | null = null;
   public onLockChange?: (locked: boolean) => void;
 
-  constructor(container: HTMLElement, opClass: OperatorClass, mode: GameMode) {
+  constructor(container: HTMLElement, opClass: OperatorClass, mode: GameMode, mapId: MapId = "alpha") {
     this.container = container;
     const store = useGameStore.getState();
     this.core = new RendererCore(container, store.settings.pixelScale);
@@ -59,25 +65,36 @@ export class GameScene {
 
     this.op = OPERATORS[opClass];
     this.mode = mode;
+    this.mapId = mapId;
     this.isExtraction = mode === "extraction";
-    // 从仓库读取该干员已装备武器（联机时由服务端下发 loadout）
+    this.isRange = mode === "range";
+    // 从仓库读取该干员已装备武器 + 配件配置（联机时由服务端下发 loadout）
     const weaponId = inventory.equippedWeapon(opClass);
-    this.weaponDef = WEAPONS[weaponId];
-    this.world = new World(store.settings.fogDensity);
+    const baseDef = WEAPONS[weaponId];
+    const attCfg = inventory.getAttachments(weaponId);
+    this.weaponDef = applyAttachments(baseDef, attCfg);
+    this.world = new World(store.settings.fogDensity, mapId);
     // 非据点模式隐藏据点光柱与占领环
     if (!MODES[mode].hasCapture) {
       this.world.setCaptureVisible(false);
     }
     this.scene.fog = this.world.fog;
-    this.scene.background = new THREE.Color(0x0d1410);
+    this.scene.background = new THREE.Color(MAPS[mapId].fogColor);
     this.scene.add(this.world.group);
     this.scene.add(this.camera);
 
     this.player = new Player(this.camera, this.op);
     this.player.team = "alpha";
-    this.weapon = new Weapon(this.camera, this.weaponDef);
+    this.weapon = new Weapon(this.camera, this.weaponDef, attCfg);
     this.bots = new BotManager(this.world, this.player);
     this.scene.add(this.bots.group);
+
+    // 靶场模式：布置靶标系统
+    if (this.isRange) {
+      this.targets = new TargetManager();
+      this.targets.populateForWorld(this.world);
+      this.scene.add(this.targets.group);
+    }
 
     // 物资拾取状态初始化
     this.lootCollected = new Array(this.world.lootSpawns.length).fill(false);
@@ -159,6 +176,14 @@ export class GameScene {
       this.lootCollected = new Array(this.world.lootSpawns.length).fill(false);
     }
 
+    // 靶场模式：仅重置靶标，不生成 bot
+    if (this.isRange) {
+      this.bots.resetRound();
+      this.targets?.resetAll();
+      useGameStore.getState().showBanner(`靶场 · 测试武器与配件`, 2200);
+      return;
+    }
+
     // 重置 bot 池
     this.bots.resetRound();
 
@@ -211,6 +236,8 @@ export class GameScene {
 
       // 大规模 Agent 更新（prep 阶段也更新，仅移动不开火由 bot 内部火冷却控制）
       this.bots.update(dt);
+      // 靶场模式：更新靶标
+      if (this.isRange) this.targets?.update(dt, this.world);
 
       // 玩家开火
       if (this.input.consumeFire() && this.player.alive) this.tryFire();
@@ -285,6 +312,24 @@ export class GameScene {
 
     const range = 60;
     const wallDist = this.world.raycastWalls(_origin, _dir, range);
+
+    // 靶场模式：射线检测靶标
+    if (this.isRange && this.targets) {
+      this.targets.shots++;
+      const hitT = this.targets.raycastTargets(_origin, _dir, range, wallDist);
+      if (hitT) {
+        _end.set(_origin.x + _dir.x * hitT.t, hitT.hitY, _origin.z + _dir.z * hitT.t);
+        this.showTracer(_origin, _end, true);
+        this.targets.registerHit(hitT.target, hitT.hitY, hitT.isHead);
+        gs.setHitMarker(performance.now());
+        if (hitT.isHead) gs.setKillMarker(performance.now());
+      } else {
+        _end.copy(_origin).addScaledVector(_dir, Math.min(wallDist, range));
+        this.showTracer(_origin, _end, false);
+      }
+      return;
+    }
+
     const hitBot = this.bots.raycastBots(_origin, _dir, range, "alpha", wallDist);
     if (hitBot) {
       // 命中点距离 t(球心在胸高 1.4)
@@ -430,6 +475,9 @@ export class GameScene {
       extractionActive: snap.extractionActive,
       extractionProgress: snap.extractionProgress,
       inExtractionZone: this.playerInExtractionZone(),
+      rangeHits: this.targets?.hits ?? 0,
+      rangeHeadshots: this.targets?.headshots ?? 0,
+      rangeShots: this.targets?.shots ?? 0,
     });
     gs.setRadar(enemies, allies);
     gs.decayDamageFlash(1 / 60);
@@ -462,6 +510,7 @@ export class GameScene {
     this.input.dispose();
     this.weapon.dispose(this.camera);
     this.bots.dispose();
+    this.targets?.dispose();
     this.world.dispose();
     this.core.dispose();
   }

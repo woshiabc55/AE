@@ -1,6 +1,6 @@
 // 游戏模式定义
 
-export type GameMode = "capture" | "tdm" | "demolition" | "extraction";
+export type GameMode = "capture" | "tdm" | "demolition" | "extraction" | "range";
 
 export interface ModeDef {
   id: GameMode;
@@ -85,6 +85,23 @@ export const MODES: Record<GameMode, ModeDef> = {
     hasCapture: false,
     matchTarget: 2,
     accent: "gold",
+  },
+  range: {
+    id: "range",
+    name: "靶场",
+    code: "FIRING RANGE",
+    desc: "无敌人压力的展示模式，靶标系统用于测试武器与配件。",
+    rules: [
+      "无敌人、无票券、可自由重生",
+      "靶场布置静态/移动靶标，命中即反馈",
+      "用于测试武器手感、配件搭配与场景打光",
+      "随时退出返回菜单",
+    ],
+    tickets: 999,
+    respawn: true,
+    hasCapture: false,
+    matchTarget: 1,
+    accent: "tac",
   },
 };
 

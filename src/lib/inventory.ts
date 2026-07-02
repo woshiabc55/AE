@@ -10,6 +10,14 @@ import {
   OPERATOR_WEAPONS,
   type OperatorClass,
 } from "@/game/operators";
+import {
+  ATTACHMENTS,
+  WEAPON_SLOTS,
+  NO_ATTACHMENT,
+  emptyAttachmentConfig,
+  type AttachmentType,
+  type WeaponAttachmentConfig,
+} from "@/game/attachments";
 
 // 玩家档案（联机同步单元）
 export interface PlayerProfile {
@@ -23,6 +31,10 @@ export interface PlayerProfile {
   loadout: Record<OperatorClass, string>;
   // 已解锁武器 ID 列表
   unlockedWeapons: string[];
+  // —— 枪匠：配件系统 ——
+  unlockedAttachments: string[]; // 已解锁配件 ID
+  // 每把武器的配件配置：weaponId -> { slot -> attachmentId }
+  weaponAttachments: Record<string, WeaponAttachmentConfig>;
   // 统计快照（详细战绩仍存 career）
   stats: {
     extractions: number; // 撤离成功次数
@@ -45,6 +57,8 @@ const DEFAULT_PROFILE: PlayerProfile = {
     support: "lmg_mgx",
   },
   unlockedWeapons: ["ar_vk12", "dmr_sr7", "lmg_mgx", "smg_vex"],
+  unlockedAttachments: ["scope_red", "mag_ext", "grip_vert", "barrel_long"],
+  weaponAttachments: {},
   stats: { extractions: 0, lootValue: 0 },
 };
 
@@ -61,17 +75,19 @@ function genId(): string {
 function loadProfile(): PlayerProfile {
   try {
     const raw = localStorage.getItem(KEY_PROFILE);
-    if (!raw) return { ...DEFAULT_PROFILE };
+    if (!raw) return { ...DEFAULT_PROFILE, weaponAttachments: {} };
     const parsed = JSON.parse(raw);
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
       loadout: { ...DEFAULT_PROFILE.loadout, ...(parsed.loadout || {}) },
       unlockedWeapons: parsed.unlockedWeapons || DEFAULT_PROFILE.unlockedWeapons,
+      unlockedAttachments: parsed.unlockedAttachments || DEFAULT_PROFILE.unlockedAttachments,
+      weaponAttachments: parsed.weaponAttachments || {},
       stats: { ...DEFAULT_PROFILE.stats, ...(parsed.stats || {}) },
     };
   } catch {
-    return { ...DEFAULT_PROFILE };
+    return { ...DEFAULT_PROFILE, weaponAttachments: {} };
   }
 }
 
@@ -133,6 +149,62 @@ export const inventory = {
   // 获取某干员当前装备武器 ID
   equippedWeapon(op: OperatorClass): string {
     return loadProfile().loadout[op];
+  },
+  // —— 枪匠：配件系统 ——
+  // 解锁配件
+  unlockAttachment(attachmentId: string): { ok: boolean; reason?: string } {
+    const p = loadProfile();
+    if (p.unlockedAttachments.includes(attachmentId)) return { ok: false, reason: "已拥有" };
+    const att = ATTACHMENTS[attachmentId];
+    if (!att) return { ok: false, reason: "配件不存在" };
+    if (p.currency < att.price) return { ok: false, reason: "货币不足" };
+    p.currency -= att.price;
+    p.unlockedAttachments.push(attachmentId);
+    saveProfile(p);
+    return { ok: true };
+  },
+  // 获取某武器的配件配置（不存在则返回空配置）
+  getAttachments(weaponId: string): WeaponAttachmentConfig {
+    const p = loadProfile();
+    if (p.weaponAttachments[weaponId]) return p.weaponAttachments[weaponId];
+    const w = WEAPONS[weaponId];
+    if (!w) return {} as WeaponAttachmentConfig;
+    return emptyAttachmentConfig(w.weaponType);
+  },
+  // 装备配件到某武器的某槽位
+  equipAttachment(
+    weaponId: string,
+    slot: AttachmentType,
+    attachmentId: string,
+  ): { ok: boolean; reason?: string } {
+    const p = loadProfile();
+    const w = WEAPONS[weaponId];
+    if (!w) return { ok: false, reason: "武器不存在" };
+    const slots = WEAPON_SLOTS[w.weaponType] || [];
+    if (!slots.includes(slot)) return { ok: false, reason: "该武器不支持此槽位" };
+    if (attachmentId !== NO_ATTACHMENT) {
+      if (!p.unlockedAttachments.includes(attachmentId)) return { ok: false, reason: "配件未解锁" };
+      const att = ATTACHMENTS[attachmentId];
+      if (!att || att.type !== slot) return { ok: false, reason: "配件类型不匹配" };
+    }
+    if (!p.weaponAttachments[weaponId]) {
+      p.weaponAttachments[weaponId] = emptyAttachmentConfig(w.weaponType);
+    }
+    p.weaponAttachments[weaponId][slot] = attachmentId;
+    saveProfile(p);
+    return { ok: true };
+  },
+  // 一键清空某武器的配件
+  clearAttachments(weaponId: string) {
+    const p = loadProfile();
+    const w = WEAPONS[weaponId];
+    if (!w) return;
+    p.weaponAttachments[weaponId] = emptyAttachmentConfig(w.weaponType);
+    saveProfile(p);
+  },
+  // 判断配件是否已解锁
+  ownsAttachment(attachmentId: string): boolean {
+    return loadProfile().unlockedAttachments.includes(attachmentId);
   },
   // 撤离成功结算：奖励货币 + 物资价值统计
   rewardExtraction(lootValue: number) {

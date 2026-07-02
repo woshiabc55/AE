@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CELL, WALL_H, parseMap, type ParsedMap } from "./maps";
+import { CELL, WALL_H, parseMap, MAPS, type MapId, type ParsedMap } from "./maps";
 import {
   makeGroundTexture,
   makeWallTexture,
@@ -54,15 +54,16 @@ export class World {
 
   playerLight: THREE.PointLight;
 
-  constructor(fogDensity: number) {
-    const parsed = parseMap();
+  constructor(fogDensity: number, mapId: MapId = "alpha") {
+    const mapDef = MAPS[mapId];
+    const parsed = parseMap(mapId);
     this.parsed = parsed;
     this.grid = parsed.grid;
     this.cols = parsed.cols;
     this.rows = parsed.rows;
 
-    // 雾：墨绿战场浓雾
-    this.fog = new THREE.FogExp2(0x0d1410, fogDensity);
+    // 雾：按地图色调
+    this.fog = new THREE.FogExp2(mapDef.fogColor, fogDensity);
 
     // 地面
     const groundTex = makeGroundTexture();
@@ -74,10 +75,14 @@ export class World {
     ground.position.y = 0;
     this.group.add(ground);
 
-    // 天空盒(大球内壁)
+    // 天空盒(大球内壁，按地图色调)
     const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(120, 16, 12),
-      new THREE.MeshBasicMaterial({ map: makeSkyTexture(), side: THREE.BackSide, fog: false }),
+      new THREE.SphereGeometry(160, 16, 12),
+      new THREE.MeshBasicMaterial({
+        map: makeSkyTexture(mapDef.skyTop, mapDef.skyMid, mapDef.skyBot),
+        side: THREE.BackSide,
+        fog: false,
+      }),
     );
     this.group.add(sky);
 
@@ -132,7 +137,10 @@ export class World {
     this.captureRing = ring;
 
     // —— 撤离点 ——（右上角战术区域，远离 alpha 出生点）
-    const ex = this.cellToWorld(1, 22);
+    // 按地图尺寸自适应：取右上角内侧
+    const exC = Math.max(2, Math.floor(this.cols * 0.9));
+    const exR = 1;
+    const ex = this.cellToWorld(exR, exC);
     this.extraction = { x: ex.x, z: ex.z, r: CELL * 1.8 };
     this.extractionMat = new THREE.SpriteMaterial({
       map: makeExtractionBeacon(),
@@ -196,9 +204,9 @@ export class World {
 
     // 战术点光：地图四角 + 据点 + 撤离点，营造明暗对比
     const cornerA = this.cellToWorld(1, 1); // 左上(alpha)
-    const cornerB = this.cellToWorld(1, 23); // 右上(撤离侧)
-    const cornerC = this.cellToWorld(11, 1); // 左下
-    const cornerD = this.cellToWorld(11, 23); // 右下
+    const cornerB = this.cellToWorld(1, this.cols - 2); // 右上(撤离侧)
+    const cornerC = this.cellToWorld(this.rows - 2, 1); // 左下
+    const cornerD = this.cellToWorld(this.rows - 2, this.cols - 2); // 右下
     const accentDefs: { x: number; z: number; color: number; intensity: number; dist: number }[] = [
       { x: cornerA.x, z: cornerA.z, color: 0x4a7aff, intensity: 0.7, dist: 18 }, // 蓝调(友军侧)
       { x: cornerB.x, z: cornerB.z, color: 0x4fd6c2, intensity: 0.6, dist: 18 }, // 青调(撤离侧)
@@ -220,20 +228,33 @@ export class World {
     void this.cellToWorld; // keep ref
   }
 
-  // 构造物资点：固定布局，覆盖三档价值
+  // 构造物资点：按地图尺寸比例散布，覆盖三档价值
   private buildLootSpawns(): LootSpawn[] {
-    const cells: { r: number; c: number; tier: 1 | 2 | 3 }[] = [
-      { r: 1, c: 5, tier: 1 }, // alpha 侧弹药
-      { r: 2, c: 20, tier: 2 }, // 右上情报
-      { r: 4, c: 3, tier: 1 }, // 左下弹药
-      { r: 5, c: 8, tier: 1 }, // 据点左弹药
-      { r: 5, c: 17, tier: 2 }, // 据点右情报
-      { r: 7, c: 21, tier: 3 }, // 右下高价值
-      { r: 8, c: 6, tier: 2 }, // 左下情报
-      { r: 9, c: 16, tier: 1 }, // bravo 侧弹药
+    const R = this.rows;
+    const C = this.cols;
+    // 按比例计算坐标（避免硬编码地图尺寸）
+    const cells: { rF: number; cF: number; tier: 1 | 2 | 3 }[] = [
+      { rF: 0.1, cF: 0.2, tier: 1 }, // alpha 侧弹药
+      { rF: 0.15, cF: 0.75, tier: 2 }, // 右上情报
+      { rF: 0.35, cF: 0.12, tier: 1 }, // 左下弹药
+      { rF: 0.42, cF: 0.32, tier: 1 }, // 据点左弹药
+      { rF: 0.42, cF: 0.65, tier: 2 }, // 据点右情报
+      { rF: 0.55, cF: 0.78, tier: 3 }, // 右下高价值
+      { rF: 0.65, cF: 0.22, tier: 2 }, // 左下情报
+      { rF: 0.78, cF: 0.55, tier: 1 }, // bravo 侧弹药
+      // 工业区(大图)追加额外物资点
+      ...(C > 30
+        ? ([
+            { rF: 0.25, cF: 0.5, tier: 2 },
+            { rF: 0.75, cF: 0.45, tier: 3 },
+            { rF: 0.5, cF: 0.85, tier: 1 },
+          ] as { rF: number; cF: number; tier: 1 | 2 | 3 }[])
+        : []),
     ];
     return cells.map((c) => {
-      const w = this.cellToWorld(c.r, c.c);
+      const r = Math.floor(c.rF * R);
+      const col = Math.floor(c.cF * C);
+      const w = this.cellToWorld(r, col);
       const value = c.tier === 3 ? 40 : c.tier === 2 ? 25 : 12;
       return { x: w.x, z: w.z, tier: c.tier, value };
     });

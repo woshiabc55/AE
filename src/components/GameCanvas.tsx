@@ -15,12 +15,13 @@ export function GameCanvas() {
   const settings = useGameStore((s) => s.settings);
   const selectedOp = useGameStore((s) => s.selectedOp);
   const selectedMode = useGameStore((s) => s.selectedMode);
+  const selectedMap = useGameStore((s) => s.selectedMap);
   const goTo = useGameStore((s) => s.goTo);
 
-  // 挂载 GameScene（按所选干员 + 模式）
+  // 挂载 GameScene（按所选干员 + 模式 + 地图）
   useEffect(() => {
     if (!containerRef.current) return;
-    const scene = new GameScene(containerRef.current, selectedOp, selectedMode);
+    const scene = new GameScene(containerRef.current, selectedOp, selectedMode, selectedMap);
     scene.onLockChange = (l) => setLocked(l);
     sceneRef.current = scene;
     return () => {

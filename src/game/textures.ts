@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ATTACHMENTS, NO_ATTACHMENT, type WeaponAttachmentConfig } from "./attachments";
 
 function makeCanvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const cv = document.createElement("canvas");
@@ -166,7 +167,11 @@ export function makeMuzzleFlash(): THREE.Texture {
 }
 
 // 武器 viewmodel：突击步枪(像素)
-export function makeWeaponSprite(type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun"): THREE.Texture {
+// attCfg 可选：装备的配件配置，会在贴图上叠加可视化的配件外观
+export function makeWeaponSprite(
+  type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun",
+  attCfg?: WeaponAttachmentConfig,
+): THREE.Texture {
   const S = 32;
   const [cv, ctx] = makeCanvas(S);
   ctx.clearRect(0, 0, S, S);
@@ -356,11 +361,220 @@ export function makeWeaponSprite(type: "ar" | "dmr" | "lmg" | "smg" | "sniper" |
     // 准星
     rect(2, 13, 1, 1, "#ff8a3d");
   }
+
+  // —— 叠加配件外观（枪匠可视化）——
+  if (attCfg) drawAttachmentOverlays(ctx, rect, type, attCfg);
+
   const tex = new THREE.CanvasTexture(cv);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+// 在武器贴图上绘制已装备配件的可视化外观
+// 各武器类型枪管朝左(小 x)，机匣居中右，弹匣下垂，握把右下，枪托最右
+function drawAttachmentOverlays(
+  ctx: CanvasRenderingContext2D,
+  rect: (x: number, y: number, w: number, h: number, c: string) => void,
+  type: "ar" | "dmr" | "lmg" | "smg" | "sniper" | "shotgun",
+  cfg: WeaponAttachmentConfig,
+) {
+  const METAL_D = "#0c0f12";
+  const METAL = "#1c2228";
+  const METAL_H = "#36404a";
+
+  // 每种武器类型的配件锚点位置
+  // scopeAnchor: 瞄准镜基座在机匣顶部的位置(x, y)
+  // magAnchor: 弹匣底部位置(x, yBottom)
+  // gripAnchor: 前握把位置(x, yTop)
+  // muzzlePos: 枪口位置(x, yCenter)
+  // stockAnchor: 枪托位置(xLeft, yCenter)
+  const anchors: Record<
+    string,
+    {
+      scope: { x: number; y: number };
+      mag: { x: number; yBot: number };
+      grip: { x: number; y: number };
+      muzzle: { x: number; y: number };
+      stock: { x: number; y: number };
+    }
+  > = {
+    ar: { scope: { x: 19, y: 13 }, mag: { x: 18, yBot: 22 }, grip: { x: 12, y: 20 }, muzzle: { x: 1, y: 17 }, stock: { x: 30, y: 18 } },
+    dmr: { scope: { x: 20, y: 13 }, mag: { x: 18, yBot: 22 }, grip: { x: 12, y: 19 }, muzzle: { x: 0, y: 16 }, stock: { x: 30, y: 17 } },
+    lmg: { scope: { x: 21, y: 12 }, mag: { x: 22, yBot: 26 }, grip: { x: 10, y: 20 }, muzzle: { x: 0, y: 16 }, stock: { x: 30, y: 18 } },
+    smg: { scope: { x: 16, y: 14 }, mag: { x: 15, yBot: 22 }, grip: { x: 9, y: 20 }, muzzle: { x: 2, y: 17 }, stock: { x: 27, y: 18 } },
+    sniper: { scope: { x: 21, y: 13 }, mag: { x: 18, yBot: 22 }, grip: { x: 12, y: 19 }, muzzle: { x: 0, y: 16 }, stock: { x: 31, y: 17 } },
+    shotgun: { scope: { x: 22, y: 13 }, mag: { x: 22, yBot: 24 }, grip: { x: 11, y: 21 }, muzzle: { x: 1, y: 17 }, stock: { x: 30, y: 18 } },
+  };
+  const A = anchors[type] || anchors.ar;
+
+  // 取某槽位已装备的配件 id
+  const equipped = (slot: "scope" | "magazine" | "grip" | "barrel" | "stock"): string | null => {
+    const id = cfg[slot];
+    if (!id || id === NO_ATTACHMENT) return null;
+    if (!ATTACHMENTS[id]) return null;
+    return id;
+  };
+
+  // —— 瞄准镜 ——
+  const scopeId = equipped("scope");
+  if (scopeId) {
+    const sx = A.scope.x;
+    const sy = A.scope.y;
+    if (scopeId === "scope_red") {
+      // 红点：小型方座 + 红点
+      rect(sx - 1, sy - 4, 5, 2, METAL_H);
+      rect(sx, sy - 3, 3, 2, METAL_D);
+      rect(sx + 1, sy - 3, 1, 1, "#ff3b5c");
+      rect(sx + 1, sy - 2, 1, 1, "#ff8a9c");
+      rect(sx - 1, sy - 2, 1, 1, METAL);
+    } else if (scopeId === "scope_holo") {
+      // 全息：较宽方盒 + 青色投影
+      rect(sx - 2, sy - 5, 7, 3, METAL_H);
+      rect(sx - 1, sy - 4, 5, 2, METAL_D);
+      rect(sx, sy - 4, 3, 1, "#4fd6c2");
+      rect(sx + 1, sy - 4, 1, 1, "#bff7ee");
+      rect(sx - 2, sy - 3, 7, 1, METAL);
+    } else if (scopeId === "scope_acog") {
+      // ACOG 4x：中等镜筒 + 琥珀镜片 + 三角标
+      rect(sx - 2, sy - 6, 7, 4, METAL_D);
+      rect(sx - 1, sy - 5, 5, 3, "#1a2a1a");
+      rect(sx, sy - 5, 3, 1, "#ffd86b");
+      rect(sx + 1, sy - 4, 1, 1, "#fff3c4");
+      rect(sx - 2, sy - 2, 7, 1, METAL_H);
+      rect(sx - 2, sy - 6, 1, 4, METAL_H);
+      rect(sx + 4, sy - 6, 1, 4, METAL_H);
+    } else if (scopeId === "scope_sniper") {
+      // 高倍狙击镜：大型镜筒 + 绿色镜片 + 十字
+      rect(sx - 3, sy - 7, 9, 5, METAL_D);
+      rect(sx - 2, sy - 6, 7, 4, "#0a1a14");
+      rect(sx - 1, sy - 6, 5, 1, "#4fd6c2");
+      rect(sx + 1, sy - 5, 1, 2, "#bff7ee");
+      rect(sx - 1, sy - 5, 1, 1, "#bff7ee");
+      rect(sx, sy - 4, 3, 1, "#bff7ee");
+      rect(sx - 3, sy - 3, 9, 1, METAL_H);
+      rect(sx - 3, sy - 7, 1, 5, METAL_H);
+      rect(sx + 5, sy - 7, 1, 5, METAL_H);
+    }
+  }
+
+  // —— 弹匣 ——
+  const magId = equipped("magazine");
+  if (magId) {
+    const mx = A.mag.x;
+    const my = A.mag.yBot;
+    if (magId === "mag_ext") {
+      // 扩容：弹匣向下延伸
+      rect(mx, my, 4, 4, "#0a2622");
+      rect(mx + 1, my + 1, 2, 3, "#4fd6c2");
+      rect(mx, my, 4, 1, METAL_H);
+      rect(mx, my + 3, 4, 1, METAL_D);
+    } else if (magId === "mag_drum") {
+      // 弹鼓：圆形大容量
+      rect(mx - 1, my, 6, 5, "#2a1408");
+      rect(mx, my + 1, 4, 4, "#ff8a3d");
+      rect(mx + 1, my + 2, 2, 2, "#5a2a0a");
+      rect(mx + 1, my + 1, 1, 1, "#ffb87a");
+      rect(mx - 1, my, 6, 1, METAL_H);
+    } else if (magId === "mag_quick") {
+      // 快速弹匣：青色快速标记带
+      rect(mx, my, 4, 2, "#0a2622");
+      rect(mx, my, 4, 1, "#4fd6c2");
+      rect(mx + 1, my, 2, 1, "#bff7ee");
+    } else if (magId === "mag_ap") {
+      // 穿甲弹匣：红色穿甲标识带
+      rect(mx, my, 4, 2, "#0a2622");
+      rect(mx, my, 4, 1, "#ff3b5c");
+      rect(mx + 1, my, 2, 1, "#ff8a9c");
+    }
+  }
+
+  // —— 握把 ——
+  const gripId = equipped("grip");
+  if (gripId) {
+    const gx = A.grip.x;
+    const gy = A.grip.y;
+    if (gripId === "grip_vert") {
+      // 垂直握把：竖直小柱
+      rect(gx, gy, 2, 5, METAL);
+      rect(gx, gy, 2, 1, METAL_H);
+      rect(gx, gy + 4, 2, 1, METAL_D);
+    } else if (gripId === "grip_angle") {
+      // 角式握把：斜向短柱
+      rect(gx, gy, 2, 2, METAL);
+      rect(gx - 1, gy + 2, 2, 2, METAL);
+      rect(gx - 1, gy + 3, 2, 1, METAL_D);
+    } else if (gripId === "grip_laser") {
+      // 激光握把：握把 + 红色激光发射点
+      rect(gx, gy, 2, 4, METAL);
+      rect(gx, gy, 2, 1, METAL_H);
+      rect(gx, gy + 4, 2, 1, "#ff3b5c");
+      rect(gx - 1, gy + 4, 1, 1, "#ff8a9c");
+      rect(gx - 2, gy + 4, 1, 1, "#ff3b5c");
+    }
+  }
+
+  // —— 枪管 ——
+  const barrelId = equipped("barrel");
+  if (barrelId) {
+    const bx = A.muzzle.x;
+    const by = A.muzzle.y;
+    if (barrelId === "barrel_long") {
+      // 长枪管：向左延伸枪管
+      rect(bx - 2, by - 1, 2, 3, METAL_D);
+      rect(bx - 2, by - 1, 2, 1, METAL_H);
+      rect(bx - 2, by + 1, 2, 1, "#080a0c");
+    } else if (barrelId === "barrel_comp") {
+      // 补偿器：枪口制退器方盒
+      rect(bx - 1, by - 2, 3, 5, "#2a3340");
+      rect(bx - 1, by - 2, 3, 1, METAL_H);
+      rect(bx - 1, by + 2, 3, 1, METAL_D);
+      rect(bx, by - 1, 1, 1, "#080a0c");
+      rect(bx, by + 1, 1, 1, "#080a0c");
+    } else if (barrelId === "barrel_sup") {
+      // 消音器：长圆筒
+      rect(bx - 4, by - 2, 5, 4, "#1a2028");
+      rect(bx - 4, by - 2, 5, 1, "#36404a");
+      rect(bx - 4, by + 1, 5, 1, "#080a0c");
+      // 消音器散热环
+      rect(bx - 3, by - 2, 1, 4, "#0c0f12");
+      rect(bx - 1, by - 2, 1, 4, "#0c0f12");
+      rect(bx - 4, by - 2, 1, 4, "#0c0f12");
+    } else if (barrelId === "barrel_heavy") {
+      // 重型枪管：加粗枪管
+      rect(bx - 1, by - 2, 3, 5, METAL_D);
+      rect(bx - 1, by - 2, 3, 1, METAL_H);
+      rect(bx - 1, by + 2, 3, 1, "#080a0c");
+    }
+  }
+
+  // —— 枪托 ——
+  const stockId = equipped("stock");
+  if (stockId) {
+    const stx = A.stock.x;
+    const sty = A.stock.y;
+    if (stockId === "stock_light") {
+      // 轻型枪托：细薄枪托
+      rect(stx, sty - 2, 2, 5, METAL);
+      rect(stx, sty - 2, 2, 1, METAL_H);
+      rect(stx + 1, sty - 2, 1, 5, "#080a0c");
+    } else if (stockId === "stock_heavy") {
+      // 重型枪托：厚实 + 贴腮板
+      rect(stx, sty - 3, 2, 7, METAL);
+      rect(stx, sty - 3, 2, 1, METAL_H);
+      rect(stx, sty - 1, 1, 3, "#2a3340");
+      rect(stx + 1, sty - 3, 1, 7, "#080a0c");
+    } else if (stockId === "stock_tactical") {
+      // 战术枪托：带缓冲垫
+      rect(stx, sty - 2, 2, 5, METAL);
+      rect(stx, sty - 2, 2, 1, METAL_H);
+      rect(stx + 1, sty - 2, 1, 5, "#080a0c");
+      // 缓冲垫
+      rect(stx + 2, sty - 1, 1, 3, "#1a2028");
+      rect(stx + 2, sty - 1, 1, 1, "#2a3340");
+    }
+  }
 }
 
 // 撤离点光柱：青绿色呼吸（区别于据点金色）
@@ -451,8 +665,59 @@ export function makeSpark(): THREE.Texture {
   return tex;
 }
 
-// 天空盒：墨绿暮色渐变（程序化 canvas 贴大球内壁）
-export function makeSkyTexture(): THREE.Texture {
+// 靶场靶标：人形剪影 + 同心环（红白靶心）
+export function makeTargetSprite(): THREE.Texture {
+  const S = 32;
+  const [cv, ctx] = makeCanvas(S);
+  ctx.clearRect(0, 0, S, S);
+  const rect = (x: number, y: number, w: number, h: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, w, h);
+  };
+  // 人形剪影底色（暗灰钢板）
+  const BODY = "#2a2e26";
+  const EDGE = "#3a3f30";
+  // 头部圆盘
+  rect(11, 4, 10, 10, BODY);
+  rect(11, 4, 10, 1, EDGE);
+  rect(11, 13, 10, 1, "#0c0f0a");
+  rect(11, 4, 1, 10, EDGE);
+  rect(20, 4, 1, 10, "#0c0f0a");
+  // 躯干
+  rect(8, 14, 16, 14, BODY);
+  rect(8, 14, 16, 1, EDGE);
+  rect(8, 27, 16, 1, "#0c0f0a");
+  rect(8, 14, 1, 14, EDGE);
+  rect(23, 14, 1, 14, "#0c0f0a");
+  // 同心环靶心（红白相间）
+  // 外环红
+  rect(13, 6, 6, 6, "#8a2a3a");
+  // 白环
+  rect(14, 7, 4, 4, "#e8e4d8");
+  // 内环红
+  rect(15, 8, 2, 2, "#ff3b5c");
+  // 靶心白点
+  rect(15, 8, 1, 1, "#fff");
+  // 胸部靶心（小）
+  rect(14, 18, 4, 4, "#8a2a3a");
+  rect(15, 19, 2, 2, "#ff3b5c");
+  rect(15, 19, 1, 1, "#fff");
+  // 支架（底部）
+  rect(15, 28, 2, 4, "#1a1f18");
+  const tex = new THREE.CanvasTexture(cv);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 天空盒：暮色渐变（程序化 canvas 贴大球内壁，可定制色调）
+export function makeSkyTexture(
+  top = "#0a1410",
+  mid = "#101a14",
+  bot = "#1a261a",
+  mountainColor = "#0c120c",
+): THREE.Texture {
   const W = 64;
   const H = 128;
   const cv = document.createElement("canvas");
@@ -461,13 +726,13 @@ export function makeSkyTexture(): THREE.Texture {
   const ctx = cv.getContext("2d")!;
   ctx.imageSmoothingEnabled = false;
   const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, "#0a1410");
-  grad.addColorStop(0.5, "#101a14");
-  grad.addColorStop(1, "#1a261a");
+  grad.addColorStop(0, top);
+  grad.addColorStop(0.5, mid);
+  grad.addColorStop(1, bot);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
   // 远山剪影
-  ctx.fillStyle = "#0c120c";
+  ctx.fillStyle = mountainColor;
   for (let x = 0; x < W; x++) {
     const h = 8 + Math.sin(x * 0.3) * 4 + Math.sin(x * 0.7) * 3;
     ctx.fillRect(x, H - h, 1, h);

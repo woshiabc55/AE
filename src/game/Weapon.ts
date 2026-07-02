@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { makeWeaponSprite, makeMuzzleFlash } from "./textures";
 import type { WeaponDef, WeaponType } from "./operators";
+import type { WeaponAttachmentConfig } from "./attachments";
 
 export class Weapon {
   viewmodel: THREE.Sprite;
@@ -42,7 +43,7 @@ export class Weapon {
   recoilPitch = 0; // 当前累积后坐力上抬(弧度，作用于 pitch)
   adsT = 0; // 瞄准插值 0..1
 
-  constructor(camera: THREE.Camera, w: WeaponDef) {
+  constructor(camera: THREE.Camera, w: WeaponDef, attCfg?: WeaponAttachmentConfig) {
     this.magSize = w.magSize;
     this.ammo = w.magSize;
     this.reserveAmmo = w.reserveAmmo;
@@ -52,6 +53,7 @@ export class Weapon {
     this.weaponName = w.name;
     this.headMult = w.headMult;
     this.range = w.range;
+    this.reloadTime = w.reloadTime;
     this.baseSpread = w.baseSpread;
     this.bloomStep = w.bloom;
     this.bloomMax = w.bloomMax;
@@ -63,7 +65,7 @@ export class Weapon {
     this.moveSpreadMult = w.moveSpreadMult;
 
     this.vmMat = new THREE.SpriteMaterial({
-      map: makeWeaponSprite(w.weaponType),
+      map: makeWeaponSprite(w.weaponType, attCfg),
       transparent: true,
       fog: false,
       depthTest: false,
