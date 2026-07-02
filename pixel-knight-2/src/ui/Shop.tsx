@@ -2,7 +2,7 @@
 import { useGameStore } from "@/store/useGameStore";
 import { useEngine } from "@/ui/EngineContext";
 import { useKeyActions } from "@/ui/useKeyActions";
-import { RARITY_COLOR, RARITY_NAME } from "@/data/config";
+import { RARITY_COLOR, RARITY_NAME, WEAPON_TYPE } from "@/data/config";
 import type { EquipDef, StatKey } from "@/data/types";
 
 const STAT_LABEL: Record<StatKey, string> = {
@@ -33,6 +33,11 @@ function EquipCard({ def, shards, onBuy }: { def: EquipDef; shards: number; onBu
       </div>
       <h3 className="font-gothic text-lg" style={{ color }}>{def.name}</h3>
       <p className="font-term text-[10px] text-moon/55 leading-relaxed">{def.desc}</p>
+      {def.weaponType && (
+        <p className="font-term text-[9px] text-stigmata-300/70 italic">
+          {WEAPON_TYPE[def.weaponType].label} · {WEAPON_TYPE[def.weaponType].desc}
+        </p>
+      )}
       <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10px]">
         {Object.entries(def.baseStats).map(([k, v]) => (
           <span key={k} className="text-halo-400">+{v} {STAT_LABEL[k as StatKey]}</span>

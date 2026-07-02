@@ -18,7 +18,7 @@ export function ResultScreen() {
 
   useKeyActions({
     Enter: () => {
-      if (phase === "bossDefeated") engine.continueToNextChapter();
+      if (phase === "bossDefeated") engine.enterCamp();
       else engine.restart();
     },
     Escape: () => {
@@ -77,11 +77,11 @@ export function ResultScreen() {
         <div className="flex gap-4 mt-4">
           {isBossDefeated ? (
             <button
-              onClick={() => engine.continueToNextChapter()}
+              onClick={() => engine.enterCamp()}
               className="px-8 py-3 font-gothic text-lg tracking-[0.2em] text-abyss-950 bg-umbra-400 hover:bg-umbra-400/90 transition-all"
               style={{ boxShadow: "0 0 20px rgba(185,137,255,0.4)" }}
             >
-              前 往 下 一 章
+              归 营 休 整
             </button>
           ) : (
             <>

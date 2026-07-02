@@ -18,7 +18,7 @@ import { sfx } from "@/engine/Audio";
 import { useGameStore } from "@/store/useGameStore";
 import {
   PLAYER_BASE, GRAVITY, GROUND_Y, WORLD_LEFT, WORLD_RIGHT, FOCUS,
-  COMBO_TIMEOUT, SCORE_PER_HIT, RARITY_NAME, RARITY_COLOR,
+  COMBO_TIMEOUT, SCORE_PER_HIT, RARITY_NAME, RARITY_COLOR, WEAPON_TYPE,
 } from "@/data/config";
 import { SKILLS } from "@/data/skills";
 import { ENEMIES } from "@/data/enemies";
@@ -26,9 +26,13 @@ import { BOSSES } from "@/data/bosses";
 import { CHAPTERS } from "@/data/chapters";
 import { PERMA_NODES } from "@/data/perma";
 import { EQUIPMENT } from "@/data/equipment";
+import { NPCS } from "@/data/npcs";
+import { STORY_BEATS } from "@/data/story";
+import type { NpcDef, DialogueReward } from "@/data/npcs";
 import type {
   AIC, CombatC, EnemyDef, BossDef, HealthC, PlayerCtrlC, RenderableC, TransformC,
   ColliderC, ProjectileC, InputState, EngineSnapshot, GamePhase, FinalStats, RoomDef, SaveData,
+  WeaponTypeProps,
 } from "@/data/types";
 
 const NEUTRAL_INPUT: InputState = {
@@ -119,6 +123,15 @@ export class GameEngine {
 
   private getBuild(): PlayerBuild { return this.runMgr.build; }
   private getStats(): FinalStats { return aggregateStats(this.getBuild()); }
+
+  /** 当前装备武器的类型属性（无武器返回 null） */
+  getWeaponTypeProps(): WeaponTypeProps | null {
+    const w = this.runMgr.build.equipment.weapon;
+    if (!w) return null;
+    const def = EQUIPMENT[w.defId];
+    if (!def?.weaponType) return null;
+    return WEAPON_TYPE[def.weaponType] ?? null;
+  }
 
   // ===== 实体工厂 =====
   private createPlayer() {
@@ -475,11 +488,13 @@ export class GameEngine {
         this.world.get<AIC>(this.playerE, "ai")!.state === "attack2" ? 1 : 2;
       const ap = c.attackProgress;
       if (ap >= PLAYER_BASE.attackHitStart[idx] && ap <= PLAYER_BASE.attackHitEnd[idx]) {
-        const reach = PLAYER_BASE.attackReach;
+        const wt = this.getWeaponTypeProps();
+        const reach = PLAYER_BASE.attackReach * (wt?.reachMult ?? 1);
         const bx = t.facing === 1 ? t.x + 6 : t.x - 6 - reach;
         const by = t.y - PLAYER_BASE.height * 0.85;
         const bw = reach;
-        const bh = PLAYER_BASE.attackHeight;
+        // 横扫型武器命中盒加高（可斩到跳跃中的敌人）
+        const bh = PLAYER_BASE.attackHeight * (wt?.cleave ? 1.4 : 1);
         // 暴击
         const crit = Math.random() < stats.critRate;
         let dmg = PLAYER_BASE.attackDamage[idx] * stats.damage / PLAYER_BASE.attackDamage[1];
@@ -1096,6 +1111,74 @@ export class GameEngine {
     this.runMgr = null as never;
     this.refreshSave();
     useGameStore.getState().toTitle();
+  }
+
+  /** bossDefeated 后：进入营地（章节间休息区，可对话 NPC / 休整 / 出发） */
+  enterCamp() {
+    this.clearRoomEntities();
+    if (this.playerE) {
+      const h = this.world.get<HealthC>(this.playerE, "health");
+      if (h) { h.invincible = 1; h.flash = 0; }
+    }
+    useGameStore.getState().setPhase("camp");
+  }
+
+  /** 营地：返回当前章节可对话的 NPC 列表 */
+  getCampNpcs(): NpcDef[] {
+    const ch = this.runMgr.chapterIndex + 1;
+    return NPCS.filter((n) => n.appearsFrom <= ch);
+  }
+
+  /** 营地：返回某 NPC 在当前章节的对话节点 */
+  getNpcDialogue(npcId: string): NpcDef["dialogues"][number] | null {
+    const ch = this.runMgr.chapterIndex + 1;
+    const npc = NPCS.find((n) => n.id === npcId);
+    if (!npc) return null;
+    return npc.dialogues.find((d) => d.chapterId === ch) ?? npc.dialogues[0] ?? null;
+  }
+
+  /** 营地：返回当前章节的主线故事 */
+  getStoryBeat(): { intro: string; outro: string } | null {
+    const ch = this.runMgr.chapterIndex + 1;
+    return STORY_BEATS.find((b) => b.chapterId === ch) ?? null;
+  }
+
+  /** 营地：应用对话选择的奖励 */
+  applyDialogueReward(reward: DialogueReward): string {
+    if (!this.playerE) return "";
+    const h = this.world.get<HealthC>(this.playerE, "health");
+    const pc = this.world.get<PlayerCtrlC>(this.playerE, "playerCtrl");
+    let msg = "";
+    switch (reward.kind) {
+      case "heal":
+        if (h) { h.hp = h.maxHp; msg = "生命已满"; }
+        sfx.play("pickup");
+        break;
+      case "shards":
+        this.shards += reward.amount;
+        msg = `+${reward.amount} 圣痕晶`;
+        sfx.play("pickup");
+        break;
+      case "focus":
+        if (pc) { pc.focus = Math.min(pc.maxFocus, pc.focus + reward.amount); msg = `+${reward.amount} 专注`; }
+        sfx.play("cast");
+        break;
+      case "buff":
+        // 临时 buff：以 mod 形式注入 permaMods（aggregateStats 会应用，持续到本轮结束）
+        this.runMgr.build.permaMods.push({ stat: reward.stat, op: "add", value: reward.value });
+        msg = `获得：${reward.label}`;
+        sfx.play("altar");
+        break;
+      case "none":
+      default:
+        break;
+    }
+    return msg;
+  }
+
+  /** 营地：出发前往下一章节 */
+  departFromCamp() {
+    this.continueToNextChapter();
   }
 
   /** bossDefeated 后：进入下一章节（玩家满血，清理战场） */

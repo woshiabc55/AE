@@ -130,6 +130,29 @@ export interface BossDef {
 // 装备
 export type EquipSlot = "weapon" | "armor" | "relic";
 export type EquipId = string;
+// 武器类型：决定攻击模式与伤害修正
+export type WeaponType = "sword" | "axe" | "spear" | "staff";
+
+export interface WeaponTypeProps {
+  /** 伤害倍率（乘到最终伤害） */
+  damageMult: number;
+  /** 攻速倍率 */
+  speedMult: number;
+  /** 攻击范围修正（命中盒宽度倍率） */
+  reachMult: number;
+  /** 击退倍率 */
+  knockbackMult: number;
+  /** 暴击率加成 */
+  critBonus: number;
+  /** 攻击段数（连击中实际挥砍次数，每段独立命中检测） */
+  hits: number;
+  /** 是否横扫（命中盒变高，可斩到跳跃中的敌人） */
+  cleave: boolean;
+  /** 类型描述 */
+  label: string;
+  desc: string;
+}
+
 export interface EquipDef {
   id: EquipId;
   name: string;
@@ -139,6 +162,7 @@ export interface EquipDef {
   affixSlots: number; // 词缀插槽数
   desc: string;
   sprite: string;
+  weaponType?: WeaponType; // 仅 weapon 槽位有
 }
 
 // 章节
@@ -295,6 +319,7 @@ export type GamePhase =
   | "paused"
   | "altar"
   | "shop"
+  | "camp"
   | "bossIntro"
   | "bossDefeated"
   | "death"

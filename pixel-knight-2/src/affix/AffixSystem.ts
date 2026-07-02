@@ -5,7 +5,7 @@
 import { EventBus, type GameEvent } from "@/engine/events";
 import { AFFIXES } from "@/data/affixes";
 import { EQUIPMENT } from "@/data/equipment";
-import { PLAYER_BASE } from "@/data/config";
+import { PLAYER_BASE, WEAPON_TYPE } from "@/data/config";
 import type {
   AffixDef, AffixInstance, AffixMod, EquipDef, FinalStats, StatKey,
 } from "@/data/types";
@@ -97,19 +97,29 @@ export function aggregateStats(build: PlayerBuild): FinalStats {
   const final = (k: StatKey, defaultMul = 1) =>
     (add[k] ?? 0) * (mul[k] ?? defaultMul);
 
+  // 5. 武器类型倍率：damage/attackSpeed/knockback 乘以对应倍率，critRate 加成
+  const weaponDef = build.equipment.weapon ? EQUIPMENT[build.equipment.weapon.defId] : null;
+  const wt = weaponDef?.weaponType ? WEAPON_TYPE[weaponDef.weaponType] : null;
+  const dmgMult = wt?.damageMult ?? 1;
+  const spdMult = wt?.speedMult ?? 1;
+  const kbMult = wt?.knockbackMult ?? 1;
+  const critBonus = wt?.critBonus ?? 0;
+  // 法杖额外：专注回复 +50%，技能伤害 +20%（以 focusRegen 与 damage 体现）
+  const staffFocusBonus = weaponDef?.weaponType === "staff" ? 1.5 : 1;
+
   return {
-    damage: final("damage"),
-    attackSpeed: final("attackSpeed"),
-    critRate: add.critRate ?? 0,
+    damage: final("damage") * dmgMult,
+    attackSpeed: final("attackSpeed") * spdMult,
+    critRate: (add.critRate ?? 0) + critBonus,
     critDamage: add.critDamage ?? 0,
     moveSpeed: final("moveSpeed"),
     maxHp: final("maxHp"),
     focusMax: final("focusMax"),
-    focusRegen: final("focusRegen"),
+    focusRegen: final("focusRegen") * staffFocusBonus,
     dashCooldown: final("dashCooldown"),
     armor: add.armor ?? 0,
     lifesteal: add.lifesteal ?? 0,
-    knockback: final("knockback"),
+    knockback: final("knockback") * kbMult,
   };
 }
 

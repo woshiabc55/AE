@@ -1,4 +1,4 @@
-// 章节过渡 / Boss 登场页：哥特衬线大字 + 开始按钮
+// 章节过渡 / Boss 登场页：哥特衬线大字 + 故事独白 + 开始按钮
 import { useGameStore } from "@/store/useGameStore";
 import { useEngine } from "@/ui/EngineContext";
 import { useKeyActions } from "@/ui/useKeyActions";
@@ -7,6 +7,7 @@ export function TransitionIntro({ isBoss }: { isBoss: boolean }) {
   const text = useGameStore((s) => s.transitionText);
   const engine = useEngine();
   const lines = text.split("\n");
+  const story = engine.getStoryBeat();
 
   const begin = () => {
     if (isBoss) useGameStore.getState().setPhase("playing");
@@ -17,7 +18,7 @@ export function TransitionIntro({ isBoss }: { isBoss: boolean }) {
 
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center bg-abyss-950/85 backdrop-blur-sm animate-in">
-      <div className="flex flex-col items-center gap-6 text-center px-8">
+      <div className="flex flex-col items-center gap-6 text-center px-8 max-w-3xl">
         <div
           className={`h-px w-24 ${isBoss ? "bg-blood-500" : "bg-stigmata-300"}`}
           style={{ boxShadow: `0 0 12px ${isBoss ? "#c01828" : "#e8c47a"}` }}
@@ -38,6 +39,12 @@ export function TransitionIntro({ isBoss }: { isBoss: boolean }) {
             </h1>
           ))}
         </div>
+        {/* 章节故事独白 */}
+        {!isBoss && story && (
+          <p className="font-gothic italic text-sm md:text-base text-moon/55 leading-loose max-w-xl mt-2">
+            {story.intro}
+          </p>
+        )}
         <div
           className={`h-px w-24 ${isBoss ? "bg-blood-500" : "bg-stigmata-300"}`}
           style={{ boxShadow: `0 0 12px ${isBoss ? "#c01828" : "#e8c47a"}` }}

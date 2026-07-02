@@ -7,7 +7,7 @@
 
 import type { EquipDef, EquipSlot } from "./types";
 
-// ===== 武器 weapon（12 件：4 common / 4 rare / 3 epic / 1 legendary）=====
+// ===== 武器 weapon（15 件：4 common / 4 rare / 5 epic / 2 legendary，覆盖剑/斧/矛/杖四类）=====
 const WEAPONS: EquipDef[] = [
   {
     id: "rust_sword",
@@ -18,6 +18,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 1,
     desc: "锈迹斑斑的旧剑，聊胜于无。",
     sprite: "sword_basic",
+    weaponType: "sword",
   },
   {
     id: "wooden_club",
@@ -28,6 +29,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 1,
     desc: "结实沉重的木棒，可震退敌人。",
     sprite: "club_wood",
+    weaponType: "axe",
   },
   {
     id: "iron_hatchet",
@@ -38,6 +40,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 1,
     desc: "矿工用的短斧，劈砍力道十足。",
     sprite: "axe_iron",
+    weaponType: "axe",
   },
   {
     id: "bone_dagger",
@@ -48,6 +51,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 1,
     desc: "兽骨磨制的匕首，轻巧锋利。",
     sprite: "dagger_bone",
+    weaponType: "sword",
   },
   {
     id: "knight_sword",
@@ -58,6 +62,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 2,
     desc: "骑士制式长剑，攻守兼备。",
     sprite: "sword_knight",
+    weaponType: "sword",
   },
   {
     id: "warhammer",
@@ -68,6 +73,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 2,
     desc: "沉重战锤，一击可击碎甲胄。",
     sprite: "hammer_war",
+    weaponType: "axe",
   },
   {
     id: "silver_spear",
@@ -78,6 +84,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 2,
     desc: "银纹长矛，攻速迅捷。",
     sprite: "spear_silver",
+    weaponType: "spear",
   },
   {
     id: "flame_brand",
@@ -88,6 +95,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 2,
     desc: "镌刻焰纹的钢剑，暴击惊人。",
     sprite: "sword_flame",
+    weaponType: "sword",
   },
   {
     id: "holy_blade",
@@ -98,6 +106,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 3,
     desc: "圣堂祝福的神圣之剑，光芒四射。",
     sprite: "sword_holy",
+    weaponType: "sword",
   },
   {
     id: "shadow_dagger",
@@ -108,6 +117,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 3,
     desc: "汲取暗影之力的匕首，诡谲致命。",
     sprite: "dagger_shadow",
+    weaponType: "sword",
   },
   {
     id: "frost_axe",
@@ -118,6 +128,7 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 3,
     desc: "霜巨人锻造的巨斧，寒气逼人。",
     sprite: "axe_frost",
+    weaponType: "axe",
   },
   {
     id: "dragon_flame_sword",
@@ -128,6 +139,40 @@ const WEAPONS: EquipDef[] = [
     affixSlots: 4,
     desc: "屠龙者铸造的传奇之剑，剑身永燃龙焰。",
     sprite: "sword_dragon",
+    weaponType: "sword",
+  },
+  {
+    id: "void_piercer",
+    name: "虚空穿刺者",
+    slot: "weapon",
+    rarity: "epic",
+    baseStats: { damage: 9, attackSpeed: 0.12, critRate: 0.06, moveSpeed: 15 },
+    affixSlots: 3,
+    desc: "虚空裂隙凝成的长矛，刺穿万物。",
+    sprite: "spear_void",
+    weaponType: "spear",
+  },
+  {
+    id: "archmage_staff",
+    name: "大法师之杖",
+    slot: "weapon",
+    rarity: "epic",
+    baseStats: { damage: 7, focusMax: 30, focusRegen: 3, critDamage: 0.15 },
+    affixSlots: 3,
+    desc: "镶嵌圣晶的法杖，专注如泉涌。",
+    sprite: "staff_archmage",
+    weaponType: "staff",
+  },
+  {
+    id: "genesis_staff",
+    name: "创世圣杖",
+    slot: "weapon",
+    rarity: "legendary",
+    baseStats: { damage: 11, focusMax: 50, focusRegen: 6, critRate: 0.05, critDamage: 0.25, lifesteal: 0.03 },
+    affixSlots: 4,
+    desc: "承载创世之力的圣杖，挥之则天地震颤。",
+    sprite: "staff_genesis",
+    weaponType: "staff",
   },
 ];
 

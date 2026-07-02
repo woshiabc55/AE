@@ -16,6 +16,7 @@ import { Sanctuary } from "@/ui/Sanctuary";
 import { Codex } from "@/ui/Codex";
 import { TransitionIntro } from "@/ui/TransitionIntro";
 import { PauseOverlay } from "@/ui/PauseOverlay";
+import { Camp } from "@/ui/Camp";
 
 export function GameShell() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -66,6 +67,7 @@ export function GameShell() {
                 {phase === "paused" && <PauseOverlay />}
                 {phase === "altar" && <Altar />}
                 {phase === "shop" && <Shop />}
+                {phase === "camp" && <Camp />}
                 {(phase === "death" || phase === "victory" || phase === "bossDefeated") && (
                   <ResultScreen />
                 )}

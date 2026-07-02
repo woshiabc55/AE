@@ -118,6 +118,31 @@ export const RARITY_WEIGHT: Record<string, number> = {
   legendary: 5,
 };
 
+// 武器类型属性表：剑（均衡）/ 斧（重击）/ 矛（长柄）/ 杖（法器）
+import type { WeaponType, WeaponTypeProps } from "./types";
+export const WEAPON_TYPE: Record<WeaponType, WeaponTypeProps> = {
+  sword: {
+    damageMult: 1.0, speedMult: 1.0, reachMult: 1.0, knockbackMult: 1.0,
+    critBonus: 0.03, hits: 3, cleave: true,
+    label: "长剑", desc: "三段连斩，攻守均衡，可横扫跃敌。",
+  },
+  axe: {
+    damageMult: 1.45, speedMult: 0.8, reachMult: 0.9, knockbackMult: 1.8,
+    critBonus: 0.02, hits: 2, cleave: true,
+    label: "巨斧", desc: "重劈破甲，击退惊人，攻速较慢。",
+  },
+  spear: {
+    damageMult: 0.85, speedMult: 1.2, reachMult: 1.6, knockbackMult: 0.7,
+    critBonus: 0.05, hits: 3, cleave: false,
+    label: "长矛", desc: "突刺如风，攻速极快，攻击距离最远。",
+  },
+  staff: {
+    damageMult: 0.7, speedMult: 0.95, reachMult: 1.1, knockbackMult: 0.5,
+    critBonus: 0.0, hits: 1, cleave: true,
+    label: "法杖", desc: "单段轻击，但专注回复+50%，技能伤害+20%。",
+  },
+};
+
 export const COMBO_TIMEOUT = 1.6;
 export const SCORE_PER_HIT = 10;
 
