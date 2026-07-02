@@ -7,6 +7,7 @@ import { Input } from "./Input";
 import { BotManager } from "./BotManager";
 import { MatchManager } from "./MatchManager";
 import { OPERATORS, type OperatorClass } from "./operators";
+import { MODES, type GameMode } from "./modes";
 import { useGameStore } from "@/store/useGameStore";
 
 const _origin = new THREE.Vector3();
@@ -32,11 +33,12 @@ export class GameScene {
   private last = 0;
   private disposed = false;
   private op: OperatorDef_ext;
+  private mode: GameMode;
   // 玩家重生票已扣除标记
   private playerDeathCharged = false;
   public onLockChange?: (locked: boolean) => void;
 
-  constructor(container: HTMLElement, opClass: OperatorClass) {
+  constructor(container: HTMLElement, opClass: OperatorClass, mode: GameMode) {
     this.container = container;
     const store = useGameStore.getState();
     this.core = new RendererCore(container, store.settings.pixelScale);
@@ -51,7 +53,12 @@ export class GameScene {
     };
 
     this.op = OPERATORS[opClass];
+    this.mode = mode;
     this.world = new World(store.settings.fogDensity);
+    // 非据点模式隐藏据点光柱与占领环
+    if (!MODES[mode].hasCapture) {
+      this.world.setCaptureVisible(false);
+    }
     this.scene.fog = this.world.fog;
     this.scene.background = new THREE.Color(0x0d1410);
     this.scene.add(this.world.group);
@@ -76,7 +83,7 @@ export class GameScene {
       onMatchEnd: (winner) => {
         useGameStore.getState().endMatch(winner, this.player.kills, this.player.deaths);
       },
-    });
+    }, this.mode);
 
     // bot 回调
     this.bots.onBotKilled = (killer, victim) => {
@@ -132,7 +139,7 @@ export class GameScene {
       this.bots.spawnBot("bravo", OPERATORS[c], sp.x + (i - 2.5), sp.z - 1);
     });
 
-    useGameStore.getState().showBanner(`第 ${this.match.round} 回合`, 2200);
+    useGameStore.getState().showBanner(`${MODES[this.mode].name} · 第 ${this.match.round} 回合`, 2200);
   }
 
   private botsSpawnSparksAt(pos: THREE.Vector3, n: number) {
@@ -335,6 +342,7 @@ export class GameScene {
     });
     gs.setTeammates(teammates);
     gs.setMatch({
+      mode: snap.mode,
       round: snap.round,
       scoreAlpha: snap.scoreAlpha,
       scoreBravo: snap.scoreBravo,
@@ -344,6 +352,8 @@ export class GameScene {
       captureOwner: snap.captureOwner,
       phase: snap.phase,
       phaseTimer: snap.phaseTimer,
+      aliveAlpha: this.bots.aliveCount("alpha") + (this.player.alive ? 1 : 0),
+      aliveBravo: this.bots.aliveCount("bravo"),
     });
     gs.setRadar(enemies, allies);
     gs.decayDamageFlash(1 / 60);

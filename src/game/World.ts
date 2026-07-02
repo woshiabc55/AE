@@ -11,6 +11,8 @@ export class World {
   fog: THREE.FogExp2;
   private captureBeacon: THREE.Sprite;
   private captureMat: THREE.SpriteMaterial;
+  private captureRing: THREE.Mesh;
+  private captureVisible = true;
   private wallTex: THREE.Texture;
 
   constructor(fogDensity: number) {
@@ -88,6 +90,7 @@ export class World {
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(parsed.capture.x, 0.05, parsed.capture.z);
     this.group.add(ring);
+    this.captureRing = ring;
 
     // 灯光：冷环境光 + 天顶方向光(日光) + 玩家辅助光
     const ambient = new THREE.AmbientLight(0x4a5a48, 0.7);
@@ -153,10 +156,18 @@ export class World {
   }
 
   updateCaptureBeacon(t: number, owner: "alpha" | "bravo" | "neutral") {
+    if (!this.captureVisible) return;
     const pulse = 0.6 + Math.sin(t * 2.5) * 0.3;
     this.captureMat.opacity = pulse;
     const color = owner === "alpha" ? 0x3a8cff : owner === "bravo" ? 0xff3b5c : 0xffd86b;
     (this.captureBeacon.material as THREE.SpriteMaterial).color.setHex(color);
+  }
+
+  // 按模式显隐据点光柱与占领环
+  setCaptureVisible(v: boolean) {
+    this.captureVisible = v;
+    this.captureBeacon.visible = v;
+    this.captureRing.visible = v;
   }
 
   dispose() {

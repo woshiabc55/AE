@@ -110,7 +110,7 @@ export function MainMenu() {
         {/* 菜单 */}
         {!showHowto && !showSettings && !showCareer && (
           <div className="flex w-64 flex-col gap-3 animate-fade-in">
-            <PixelButton variant="primary" onClick={() => goTo("operator")}>
+            <PixelButton variant="primary" onClick={() => goTo("mode")}>
               进入作战
             </PixelButton>
             <PixelButton variant="ghost" onClick={() => setShowCareer(true)}>
@@ -142,12 +142,13 @@ export function MainMenu() {
               <li><span className="text-tac-400">ESC</span>　暂停 / 解锁</li>
             </ul>
             <div className="mt-4 border-t border-void-600 pt-3 font-term text-lg text-tac-400/70 leading-relaxed space-y-1">
-              <p>· <span className="text-alpha-400">ALPHA</span> 小队 vs <span className="text-bravo-400">BRAVO</span> 敌军，每方 14 张票券</p>
-              <p>· 占领中央 <span className="text-gold" style={{ color: "#ffd86b" }}>据点</span> 至 ±100 即可夺回合</p>
-              <p>· 票券耗尽且全员阵亡，对方夺得回合</p>
-              <p>· 先夺 <span className="text-gold" style={{ color: "#ffd86b" }}>3 回合</span> 者赢得整场对战</p>
+              <p>· 三种模式：<span className="text-gold" style={{ color: "#ffd86b" }}>据点争夺</span> / <span className="text-bravo-400">团队死斗</span> / <span className="text-warn-500">搜索与摧毁</span></p>
+              <p>· <span className="text-alpha-400">ALPHA</span> 小队 vs <span className="text-bravo-400">BRAVO</span> 敌军</p>
+              <p>· 据点模式：占领中央据点至 ±100 夺回合</p>
+              <p>· 死斗模式：击杀扣敌方票券，票券耗尽+全灭判负</p>
+              <p>· 摧毁模式：单命不可重生，全歼对方夺回合</p>
               <p>· 准星对准敌军会变 <span className="text-bravo-400">红</span>，命中显示金色 X</p>
-              <p>· 阵亡后 4 秒重生（票券耗尽则不可重生）</p>
+              <p>· <span className="text-tac-400">右键</span> 瞄准、<span className="text-tac-400">R</span> 装弹、<span className="text-tac-400">Shift</span> 冲刺</p>
             </div>
             <div className="mt-5 flex justify-end">
               <PixelButton variant="ghost" onClick={() => setShowHowto(false)}>

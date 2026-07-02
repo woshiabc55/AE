@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { storage, type GameSettings, type CareerStats } from "@/lib/storage";
 import { OPERATORS, type OperatorClass, type Team } from "@/game/operators";
+import { MODES, type GameMode } from "@/game/modes";
 
-export type GameState = "menu" | "operator" | "playing" | "paused" | "matchEnd";
+export type GameState = "menu" | "mode" | "operator" | "playing" | "paused" | "matchEnd";
 
 export interface TeammateInfo {
   id: number;
@@ -13,6 +14,7 @@ export interface TeammateInfo {
 }
 
 export interface MatchInfo {
+  mode: GameMode;
   round: number;
   scoreAlpha: number;
   scoreBravo: number;
@@ -22,6 +24,8 @@ export interface MatchInfo {
   captureOwner: "alpha" | "bravo" | "neutral";
   phase: "prep" | "combat" | "roundOver" | "matchOver";
   phaseTimer: number;
+  aliveAlpha: number; // 友军存活(含玩家)
+  aliveBravo: number; // 敌军存活
 }
 
 interface GameStore {
@@ -29,6 +33,7 @@ interface GameStore {
   settings: GameSettings;
   career: CareerStats;
   selectedOp: OperatorClass;
+  selectedMode: GameMode;
   // 玩家实时状态
   hp: number;
   maxHp: number;
@@ -63,8 +68,9 @@ interface GameStore {
   // actions
   setSettings: (s: Partial<GameSettings>) => void;
   selectOp: (op: OperatorClass) => void;
+  selectMode: (m: GameMode) => void;
   goTo: (s: GameState) => void;
-  startMatch: (op: OperatorClass) => void;
+  startMatch: (op: OperatorClass, mode: GameMode) => void;
   setPlayerStatus: (p: Partial<Pick<GameStore, "hp" | "maxHp" | "armor" | "ammo" | "magSize" | "reserveAmmo" | "reloading" | "kills" | "deaths" | "alive" | "respawnTimer" | "sprinting" | "ads" | "weaponName">>) => void;
   setDamageFlash: (v: number) => void;
   setHitMarker: (t: number) => void;
@@ -80,23 +86,30 @@ interface GameStore {
   resume: () => void;
 }
 
-const freshMatch = (): MatchInfo => ({
-  round: 1,
-  scoreAlpha: 0,
-  scoreBravo: 0,
-  ticketsAlpha: 14,
-  ticketsBravo: 14,
-  captureProgress: 0,
-  captureOwner: "neutral",
-  phase: "prep",
-  phaseTimer: 3,
-});
+const freshMatch = (mode: GameMode): MatchInfo => {
+  const def = MODES[mode];
+  return {
+    mode,
+    round: 1,
+    scoreAlpha: 0,
+    scoreBravo: 0,
+    ticketsAlpha: def.tickets,
+    ticketsBravo: def.tickets,
+    captureProgress: 0,
+    captureOwner: "neutral",
+    phase: "prep",
+    phaseTimer: 3,
+    aliveAlpha: 4,
+    aliveBravo: 6,
+  };
+};
 
 export const useGameStore = create<GameStore>((set, get) => ({
   gameState: "menu",
   settings: storage.loadSettings(),
   career: storage.loadCareer(),
   selectedOp: "assault",
+  selectedMode: "capture",
   hp: 100,
   maxHp: 100,
   armor: 0.25,
@@ -116,7 +129,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   killMarker: 0,
   aimingAtEnemy: false,
   teammates: [],
-  match: freshMatch(),
+  match: freshMatch("capture"),
   enemiesOnRadar: [],
   teammatesOnRadar: [],
   banner: null,
@@ -128,16 +141,18 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ settings: next });
   },
   selectOp: (op) => set({ selectedOp: op }),
+  selectMode: (m) => set({ selectedMode: m }),
 
   goTo: (s) => set({ gameState: s, banner: null }),
 
-  startMatch: (op) =>
+  startMatch: (op, mode) =>
     set({
       selectedOp: op,
+      selectedMode: mode,
       gameState: "playing",
       kills: 0,
       deaths: 0,
-      match: freshMatch(),
+      match: freshMatch(mode),
       banner: null,
       damageFlash: 0,
       matchWinner: null,

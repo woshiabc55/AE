@@ -1,0 +1,72 @@
+// 游戏模式定义
+
+export type GameMode = "capture" | "tdm" | "demolition";
+
+export interface ModeDef {
+  id: GameMode;
+  name: string; // 中文名
+  code: string; // 英文代号
+  desc: string; // 玩法简述
+  rules: string[]; // 规则要点
+  tickets: number; // 每方每回合票券(0=不可重生)
+  respawn: boolean; // 是否允许重生
+  hasCapture: boolean; // 是否有据点占领
+  matchTarget: number; // 先夺 N 回合获胜
+  accent: "tac" | "alpha" | "bravo" | "gold" | "warn";
+}
+
+export const MODES: Record<GameMode, ModeDef> = {
+  capture: {
+    id: "capture",
+    name: "据点争夺",
+    code: "CAPTURE",
+    desc: "中央据点 ±100 占领，或票券耗尽且全员阵亡。",
+    rules: [
+      "每方 14 张票券，阵亡可重生",
+      "占领中央据点至 ±100 即夺回合",
+      "票券耗尽且全员阵亡，对方夺回合",
+      "先夺 3 回合者获胜",
+    ],
+    tickets: 14,
+    respawn: true,
+    hasCapture: true,
+    matchTarget: 3,
+    accent: "gold",
+  },
+  tdm: {
+    id: "tdm",
+    name: "团队死斗",
+    code: "TEAM DEATHMATCH",
+    desc: "无据点，纯火力输出。每次击杀扣减敌方票券。",
+    rules: [
+      "每方 25 张票券，阵亡可重生",
+      "无据点，击杀敌方即扣 1 张敌方票券",
+      "票券耗尽且全员阵亡，对方夺回合",
+      "先夺 3 回合者获胜",
+    ],
+    tickets: 25,
+    respawn: true,
+    hasCapture: false,
+    matchTarget: 3,
+    accent: "bravo",
+  },
+  demolition: {
+    id: "demolition",
+    name: "搜索与摧毁",
+    code: "DEMOLITION",
+    desc: "单命模式，不可重生。全歼对方即夺回合。",
+    rules: [
+      "无票券、不可重生，每人仅一命",
+      "无据点，全歼对方全员即夺回合",
+      "战术节奏紧凑，每一次交火都关键",
+      "先夺 4 回合者获胜",
+    ],
+    tickets: 0,
+    respawn: false,
+    hasCapture: false,
+    matchTarget: 4,
+    accent: "warn",
+  },
+};
+
+export const MODE_LIST = Object.values(MODES);

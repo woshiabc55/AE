@@ -1,6 +1,6 @@
 import { useGameStore } from "@/store/useGameStore";
 import { Minimap } from "./Minimap";
-import { OPERATORS } from "@/game/operators";
+import { MODES } from "@/game/modes";
 
 const OP_LABEL: Record<string, string> = {
   assault: "突击",
@@ -35,6 +35,12 @@ export function HUD() {
   const now = Date.now();
   const showHit = now - hitMarker < 180;
   const showKill = now - killMarker < 900;
+  // 模式属性
+  const modeDef = MODES[match.mode];
+  const hasCapture = modeDef.hasCapture;
+  const noRespawn = !modeDef.respawn;
+  // 友军/敌军存活数（单命模式展示）
+  const aliveAlpha = teammates.filter((t) => t.alive).length + (alive ? 1 : 0);
   // 占领进度归一到 0..1（中心为 0.5）
   const capPct = (match.captureProgress + 100) / 200;
   const capOwnerColor =
@@ -56,58 +62,65 @@ export function HUD() {
         }}
       />
 
-      {/* 顶部中央：据点占领 + 双方票数 + 回合分 */}
+      {/* 顶部中央：双方计数 + 回合分 + (据点模式)占领条 */}
       <div className="absolute left-1/2 top-4 -translate-x-1/2">
         <div className="flex items-center gap-4">
-          {/* 友军票数 */}
+          {/* 友军计数：据点/死斗=票券，单命=存活数 */}
           <div className="text-right">
             <div className="font-pixel text-[9px] text-alpha-400/70">ALPHA</div>
             <div className="font-term text-2xl text-alpha-400 text-glow-alpha leading-none">
-              {match.ticketsAlpha}
+              {noRespawn ? aliveAlpha : match.ticketsAlpha}
             </div>
           </div>
           {/* 回合分 */}
           <div className="flex items-center gap-1">
-            {[0, 1, 2].map((i) => (
+            {Array.from({ length: modeDef.matchTarget }).map((_, i) => (
               <div
                 key={i}
                 className={`h-3 w-3 border border-alpha-500 ${i < match.scoreAlpha ? "bg-alpha-500 shadow-glowAlpha" : "bg-void-800"}`}
               />
             ))}
             <span className="font-pixel text-[10px] text-tac-400/60 mx-2">VS</span>
-            {[0, 1, 2].map((i) => (
+            {Array.from({ length: modeDef.matchTarget }).map((_, i) => (
               <div
                 key={i}
                 className={`h-3 w-3 border border-bravo-500 ${i < match.scoreBravo ? "bg-bravo-500 shadow-glowBravo" : "bg-void-800"}`}
               />
             ))}
           </div>
-          {/* 敌军票数 */}
+          {/* 敌军计数 */}
           <div className="text-left">
             <div className="font-pixel text-[9px] text-bravo-400/70">BRAVO</div>
             <div className="font-term text-2xl text-bravo-400 text-glow-bravo leading-none">
-              {match.ticketsBravo}
+              {noRespawn ? match.aliveBravo : match.ticketsBravo}
             </div>
           </div>
         </div>
-        {/* 占领进度条 */}
-        <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
-          {/* 中心刻度 */}
-          <div className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-void-600" />
-          <div
-            className={`absolute top-0 h-full ${capOwnerColor} transition-all`}
-            style={{
-              left: match.captureProgress >= 0 ? "50%" : `${capPct * 100}%`,
-              width: `${Math.abs(match.captureProgress) / 2}%`,
-            }}
-          />
-        </div>
+        {/* 占领进度条（仅据点模式） */}
+        {hasCapture ? (
+          <div className="mt-1 relative h-3 w-72 border border-void-600 bg-void-900">
+            <div className="absolute left-1/2 top-0 h-full w-[2px] -translate-x-1/2 bg-void-600" />
+            <div
+              className={`absolute top-0 h-full ${capOwnerColor} transition-all`}
+              style={{
+                left: match.captureProgress >= 0 ? "50%" : `${capPct * 100}%`,
+                width: `${Math.abs(match.captureProgress) / 2}%`,
+              }}
+            />
+          </div>
+        ) : (
+          <div className="mt-1 h-3 w-72" />
+        )}
         <div className="mt-1 text-center font-pixel text-[8px] text-gold-400/70">
           {match.phase === "prep"
             ? `准备 ${Math.ceil(match.phaseTimer)}s`
             : match.phase === "roundOver"
               ? "回合结算"
-              : "据点争夺"}
+              : noRespawn
+                ? "全歼对方"
+                : hasCapture
+                  ? "据点争夺"
+                  : "击杀压制"}
         </div>
       </div>
 
@@ -223,12 +236,18 @@ export function HUD() {
         </div>
       )}
 
-      {/* 阵亡重生倒计时 */}
+      {/* 阵亡重生倒计时 / 单命模式无法重生 */}
       {!alive && (
         <div className="absolute left-1/2 top-[62%] -translate-x-1/2 text-center">
-          <p className="font-term text-xl text-bravo-400 text-glow-bravo">
-            重生中 {Math.ceil(respawnTimer)}s
-          </p>
+          {noRespawn ? (
+            <p className="font-pixel text-xs text-bravo-400 text-glow-bravo animate-flicker">
+              已阵亡 · 本回合无法重生
+            </p>
+          ) : (
+            <p className="font-term text-xl text-bravo-400 text-glow-bravo">
+              重生中 {Math.ceil(respawnTimer)}s
+            </p>
+          )}
         </div>
       )}
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useGameStore } from "@/store/useGameStore";
 import { PixelButton } from "./PixelButton";
 import { OPERATOR_LIST, type OperatorClass, type OperatorDef } from "@/game/operators";
+import { MODES } from "@/game/modes";
 
 const OP_VARIANT: Record<OperatorClass, "primary" | "alpha" | "warn"> = {
   assault: "primary",
@@ -12,8 +13,10 @@ const OP_VARIANT: Record<OperatorClass, "primary" | "alpha" | "warn"> = {
 export function OperatorSelect() {
   const startMatch = useGameStore((s) => s.startMatch);
   const goTo = useGameStore((s) => s.goTo);
+  const selectedMode = useGameStore((s) => s.selectedMode);
   const [selected, setSelected] = useState<OperatorClass>("assault");
   const op: OperatorDef = OPERATOR_LIST.find((o) => o.id === selected)!;
+  const modeDef = MODES[selectedMode];
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-void-950 flex items-center justify-center">
@@ -96,12 +99,21 @@ export function OperatorSelect() {
             <div className="font-pixel text-sm text-tac-400 text-glow-tac">
               {op.name} · {op.role}
             </div>
+            <div className="font-term text-base text-tac-400/50 mt-1">
+              模式：<span className="text-gold" style={{ color: "#ffd86b" }}>{modeDef.name}</span>
+              <button
+                onClick={() => goTo("mode")}
+                className="ml-2 font-pixel text-[8px] text-tac-400/60 hover:text-tac-400 underline"
+              >
+                切换
+              </button>
+            </div>
           </div>
           <div className="flex gap-3">
-            <PixelButton variant="ghost" onClick={() => goTo("menu")}>
+            <PixelButton variant="ghost" onClick={() => goTo("mode")}>
               返回
             </PixelButton>
-            <PixelButton variant={OP_VARIANT[selected]} onClick={() => startMatch(selected)}>
+            <PixelButton variant={OP_VARIANT[selected]} onClick={() => startMatch(selected, selectedMode)}>
               部署
             </PixelButton>
           </div>

@@ -1,11 +1,13 @@
 import { useGameStore } from "@/store/useGameStore";
 import { parseMap, CELL } from "@/game/maps";
+import { MODES } from "@/game/modes";
 
 // 小地图：俯视，显示墙体、据点、队友、可见敌人
 export function Minimap() {
   const enemies = useGameStore((s) => s.enemiesOnRadar);
   const allies = useGameStore((s) => s.teammatesOnRadar);
   const match = useGameStore((s) => s.match);
+  const hasCapture = MODES[match.mode].hasCapture;
 
   const parsed = parseMap();
   const { cols, rows, capture } = parsed;
@@ -51,22 +53,24 @@ export function Minimap() {
           }}
         />
       ))}
-      {/* 据点 */}
-      <div
-        className="absolute rounded-full border-2 border-gold-500"
-        style={{
-          left: cap.x - 8,
-          top: cap.y - 8,
-          width: 16,
-          height: 16,
-          background:
-            match.captureOwner === "alpha"
-              ? "rgba(58,140,255,0.4)"
-              : match.captureOwner === "bravo"
-                ? "rgba(255,59,92,0.4)"
-                : "rgba(255,216,107,0.3)",
-        }}
-      />
+      {/* 据点（仅据点模式） */}
+      {hasCapture && (
+        <div
+          className="absolute rounded-full border-2 border-gold-500"
+          style={{
+            left: cap.x - 8,
+            top: cap.y - 8,
+            width: 16,
+            height: 16,
+            background:
+              match.captureOwner === "alpha"
+                ? "rgba(58,140,255,0.4)"
+                : match.captureOwner === "bravo"
+                  ? "rgba(255,59,92,0.4)"
+                  : "rgba(255,216,107,0.3)",
+          }}
+        />
+      )}
       {/* 队友(蓝) */}
       {allies.map((a, i) => {
         const p = w2m(a.x, a.z);

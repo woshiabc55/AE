@@ -1,6 +1,7 @@
 import { useGameStore } from "@/store/useGameStore";
 import { PixelButton } from "./PixelButton";
 import { OPERATORS } from "@/game/operators";
+import { MODES } from "@/game/modes";
 
 export function ResultScreen() {
   const matchWinner = useGameStore((s) => s.matchWinner);
@@ -14,6 +15,7 @@ export function ResultScreen() {
   const victory = matchWinner === "alpha";
   const kdr = deaths > 0 ? (kills / deaths).toFixed(2) : kills.toFixed(2);
   const op = OPERATORS[selectedOp];
+  const modeDef = MODES[match.mode];
 
   const kdrCareer =
     career.totalDeaths > 0
@@ -45,7 +47,10 @@ export function ResultScreen() {
             {victory ? "任务达成" : "行动失败"}
           </h1>
           <p className={`font-term text-xl ${victory ? "text-alpha-400/70" : "text-bravo-400/70"}`}>
-            {victory ? "ALPHA 小队夺取据点" : "ALPHA 小队全员归零"}
+            {victory ? "ALPHA 小队获胜" : "ALPHA 小队失利"}
+          </p>
+          <p className="font-pixel text-[9px] text-tac-400/50 mt-2">
+            {modeDef.name} · {modeDef.code}
           </p>
         </div>
 

@@ -14,12 +14,13 @@ export function GameCanvas() {
   const gameState = useGameStore((s) => s.gameState);
   const settings = useGameStore((s) => s.settings);
   const selectedOp = useGameStore((s) => s.selectedOp);
+  const selectedMode = useGameStore((s) => s.selectedMode);
   const goTo = useGameStore((s) => s.goTo);
 
-  // 挂载 GameScene（按所选干员）
+  // 挂载 GameScene（按所选干员 + 模式）
   useEffect(() => {
     if (!containerRef.current) return;
-    const scene = new GameScene(containerRef.current, selectedOp);
+    const scene = new GameScene(containerRef.current, selectedOp, selectedMode);
     scene.onLockChange = (l) => setLocked(l);
     sceneRef.current = scene;
     return () => {
