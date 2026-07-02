@@ -44,8 +44,8 @@ export class Renderer {
       uniforms: {
         tDiffuse: { value: this.renderTarget.texture },
         uResolution: { value: new THREE.Vector2(this.baseWidth, this.baseHeight) },
-        uBloomThreshold: { value: 0.72 },   // 亮度阈值：只有亮于该值的部分辉光
-        uBloomIntensity: { value: 0.55 },   // 辉光强度（写实战术风：克制）
+        uBloomThreshold: { value: 0.75 },   // 亮度阈值：只有亮于该值的部分辉光
+        uBloomIntensity: { value: 0.38 },   // 辉光强度（写实战术风：克制）
       },
       vertexShader: `
         varying vec2 vUv;
@@ -61,8 +61,8 @@ export class Renderer {
         uniform float uBloomIntensity;
         varying vec2 vUv;
 
-        // 亮度提取
-        float luminance(vec3 c) {
+        // 亮度提取（避开 Three.js 内置 luminance）
+        float bloomLum(vec3 c) {
           return dot(c, vec3(0.299, 0.587, 0.114));
         }
 
@@ -80,11 +80,11 @@ export class Renderer {
             vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0, 1.0)
           );
           for (int i = 0; i < 9; i++) {
-            vec3 sample = texture2D(tDiffuse, vUv + offsets[i] * texel).rgb;
-            float l = luminance(sample);
+            vec3 sampleCol = texture2D(tDiffuse, vUv + offsets[i] * texel).rgb;
+            float l = bloomLum(sampleCol);
             // 只提取超过阈值的亮区作为辉光源
             float contrib = max(0.0, l - uBloomThreshold) / max(uBloomThreshold, 0.01);
-            bloom += sample * contrib * weights[i];
+            bloom += sampleCol * contrib * weights[i];
             total += weights[i];
           }
           bloom = bloom / max(total, 0.01);

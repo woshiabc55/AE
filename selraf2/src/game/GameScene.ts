@@ -137,9 +137,10 @@ export class GameScene {
       this.flashlightOn = true;
       this.flashlight.intensity = 1.6;
     }
-    // 枪口动态点光：开火时短暂照亮
-    this.muzzleLight = new THREE.PointLight(0xffe48a, 0, 8, 2);
+    // 枪口动态点光：开火时短暂照亮（默认不可见，开火时启用以省 shader 开销）
+    this.muzzleLight = new THREE.PointLight(0xffe48a, 0, 7, 2);
     this.muzzleLight.position.set(0, -0.15, -1.2);
+    this.muzzleLight.visible = false;
     this.camera.add(this.muzzleLight);
 
     this.player = new Player(this.camera, opDef, bonuses);
@@ -376,9 +377,13 @@ export class GameScene {
       // 世界光效动画更新（水域流动/辐射脉动/警报灯/撤离点呼吸）
       this.world.update(dt, now / 1000, this.player.position.x, this.player.position.z);
 
-      // 枪口点光衰减
-      if (this.muzzleLight.intensity > 0) {
-        this.muzzleLight.intensity = Math.max(0, this.muzzleLight.intensity - dt * 25);
+      // 枪口点光衰减（归零后关闭可见，省 shader 开销）
+      if (this.muzzleLight.visible) {
+        this.muzzleLight.intensity -= dt * 25;
+        if (this.muzzleLight.intensity <= 0) {
+          this.muzzleLight.intensity = 0;
+          this.muzzleLight.visible = false;
+        }
       }
 
       // 同步 store
@@ -404,7 +409,8 @@ export class GameScene {
     gs.setPlayerStatus({ ammo: this.weapon.ammo, reserveAmmo: this.weapon.reserveAmmo });
     // 射击噪音增加警戒度
     this.player.shotNoise += 0.5;
-    // 枪口动态点光：开火瞬间照亮
+    // 枪口动态点光：开火瞬间照亮（启用可见以触发光照计算）
+    this.muzzleLight.visible = true;
     this.muzzleLight.intensity = 2.2;
 
     this.camera.getWorldPosition(_origin);

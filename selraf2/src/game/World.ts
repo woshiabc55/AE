@@ -274,29 +274,29 @@ export class World {
     this.group.add(this.extractionLight);
   }
 
-  // 应急灯（dynamic feature）：bunker 等封闭地图的闪烁点光源
+  // 应急灯（dynamic feature）：bunker 等封闭地图的闪烁点光源（精简至 2 盏，降低 shader 成本）
   private buildEmergencyLights() {
     if (!this.features.includes("dynamic") && this.mapId !== "bunker") return;
-    // 在地图四角放置应急灯
+    // 在地图对角放置 2 盏应急灯（覆盖足够，避免 4 盏的 shader 开销）
     const corners = [
-      { x: -this.parsed.cols * CELL * 0.35, z: -this.parsed.rows * CELL * 0.35, color: 0x3dffc2 },
-      { x: this.parsed.cols * CELL * 0.35, z: -this.parsed.rows * CELL * 0.35, color: 0xffd86b },
-      { x: -this.parsed.cols * CELL * 0.35, z: this.parsed.rows * CELL * 0.35, color: 0xff8a3d },
-      { x: this.parsed.cols * CELL * 0.35, z: this.parsed.rows * CELL * 0.35, color: 0x3dffc2 },
+      { x: -this.parsed.cols * CELL * 0.32, z: -this.parsed.rows * CELL * 0.32, color: 0x3dffc2 },
+      { x: this.parsed.cols * CELL * 0.32, z: this.parsed.rows * CELL * 0.32, color: 0xff8a3d },
     ];
     for (const c of corners) {
-      const light = new THREE.PointLight(c.color, 0.6, 10, 2);
+      const light = new THREE.PointLight(c.color, 0.7, 11, 2);
       light.position.set(c.x, 2.8, c.z);
       this.group.add(light);
       this.emergencyLights.push(light);
-      this.emergencyBase.push(0.6);
+      this.emergencyBase.push(0.7);
     }
   }
 
   // 警报灯：detected/hunted 时红色闪烁，跟随玩家
   private buildAlertLight() {
-    this.alertLight = new THREE.PointLight(0xff1a3a, 0, 8, 2);
+    this.alertLight = new THREE.PointLight(0xff1a3a, 0, 7, 2);
     this.alertLight.position.set(0, 2.2, 0);
+    // 初始不可见，警戒度达标后再启用（避免空跑的 shader 开销）
+    this.alertLight.visible = false;
     this.group.add(this.alertLight);
   }
 
@@ -448,23 +448,27 @@ export class World {
     if (this.extractionLight) {
       this.extractionLight.intensity = 1.0 + 0.4 * Math.sin(time * 3);
     }
-    // 应急灯闪烁
+    // 应急灯闪烁（使用确定性相位，避免 Math.random 引起帧率波动）
     for (let i = 0; i < this.emergencyLights.length; i++) {
       const base = this.emergencyBase[i];
-      const flicker = 0.7 + 0.3 * Math.sin(time * 8 + i * 1.7) * (Math.random() > 0.9 ? 0.3 : 1);
-      this.emergencyLights[i].intensity = base * flicker;
+      const flicker = 0.65 + 0.35 * Math.sin(time * 7 + i * 2.3);
+      this.emergencyLights[i].intensity = base * Math.max(0.2, flicker);
     }
-    // 警报灯：detected(50+)开始亮，hunted(80+)强烈闪烁
+    // 警报灯：detected(50+)启用可见，hunted(80+)强烈闪烁；否则关闭可见避免空跑
     if (this.alertLight) {
       this.alertLight.position.set(playerX, 2.2, playerZ);
       if (this.alertLevel >= 50) {
+        if (!this.alertLight.visible) this.alertLight.visible = true;
         const intensity = this.alertLevel >= 80
           ? 1.5 + 1.0 * Math.sin(time * 12) // hunted: 快速强闪
           : 0.6 + 0.3 * Math.sin(time * 5); // detected: 慢闪
         this.alertLight.intensity = Math.max(0, intensity);
         this.alertLight.color.setHex(this.alertLevel >= 80 ? 0xff0a2a : 0xff5a3a);
       } else {
-        this.alertLight.intensity = 0;
+        if (this.alertLight.visible) {
+          this.alertLight.visible = false;
+          this.alertLight.intensity = 0;
+        }
       }
     }
   }
