@@ -408,6 +408,24 @@ export const inventory = {
   getEquippedEffect(): EffectDef {
     return EFFECTS[loadProfile().equippedEffect] || EFFECTS[DEFAULT_EFFECT];
   },
+  // —— 作弊模式（离线专用）——
+  // 无限金币 + 解锁全部武器/皮肤/特效（不影响存档统计，仅本地修改）
+  cheatGrantAll(): void {
+    const p = loadProfile();
+    p.currency = 999999;
+    p.unlockedWeapons = Object.keys(WEAPONS);
+    p.unlockedSkins = Object.keys(SKINS);
+    p.unlockedEffects = Object.keys(EFFECTS);
+    saveProfile(p);
+  },
+  // 作弊模式开启时定期补满金币（防止消费后下降）
+  cheatTopUpGold(): void {
+    const p = loadProfile();
+    if (p.currency < 900000) {
+      p.currency = 999999;
+      saveProfile(p);
+    }
+  },
   reset() {
     saveProfile({ ...DEFAULT_PROFILE, playerId: genId() });
   },

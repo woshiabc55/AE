@@ -153,11 +153,14 @@ export function MainMenu() {
             <ul className="font-term text-xl text-tac-400/90 space-y-2 leading-relaxed">
               <li><span className="text-tac-400">W A S D</span>　移动</li>
               <li><span className="text-tac-400">Shift</span>　冲刺（视野变广）</li>
+              <li><span className="text-tac-400">空格</span>　跳跃（高台地形）</li>
               <li><span className="text-tac-400">鼠标</span>　转向视角</li>
               <li><span className="text-tac-400">左键</span>　开火（消耗弹匣）</li>
               <li><span className="text-tac-400">R</span>　装填弹药</li>
+              <li><span className="text-tac-400">Tab</span>　局内状态浮游面板</li>
               <li><span className="text-tac-400">点击画面</span>　锁定鼠标</li>
               <li><span className="text-tac-400">ESC</span>　暂停 / 解锁</li>
+              <li><span style={{ color: "#ffd86b" }}>~</span>　作弊模式（离线 · 无限金币）</li>
             </ul>
             <div className="mt-4 border-t border-void-600 pt-3 font-term text-lg text-tac-400/70 leading-relaxed space-y-1">
               <p>· 三种模式：<span className="text-gold" style={{ color: "#ffd86b" }}>据点争夺</span> / <span className="text-bravo-400">团队死斗</span> / <span className="text-warn-500">搜索与摧毁</span></p>

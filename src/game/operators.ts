@@ -166,15 +166,77 @@ export const WEAPONS: Record<string, WeaponDef> = {
     moveSpreadMult: 1.4, headMult: 1.8, range: 30, reloadTime: 1.5,
     desc: "可全自动射击的手枪，近战泼水利器。",
   },
+  // —— 扩展武器：多样化玩法风格 ——
+  // MK-7 重型步枪（战斗步枪）：高单发伤害、慢射速、强后坐力，中远距精准压制
+  ar_mk7: {
+    id: "ar_mk7", name: "MK-7 重型步枪", weaponType: "ar", tier: 3,
+    magSize: 20, reserveAmmo: 100, fireDelay: 0.16, damage: 34,
+    baseSpread: 0.007, bloom: 0.0050, bloomMax: 0.060, bloomRecover: 0.18,
+    recoil: 0.0110, recoilRecover: 0.08, recoilYaw: 0.0024, swayBase: 0.0045,
+    adsFov: 50, adsSpreadMult: 0.25,
+    moveSpreadMult: 2.4, headMult: 2.2, range: 68, reloadTime: 2.3,
+    desc: "大口径战斗步枪，单发高伤，射速慢、后坐力强，中远距压制利器。",
+  },
+  // 黄蜂微冲：极致射速、超小弹匣、极致机动，近战爆发
+  smg_wasp: {
+    id: "smg_wasp", name: "黄蜂微冲", weaponType: "smg", tier: 2,
+    magSize: 18, reserveAmmo: 108, fireDelay: 0.045, damage: 11,
+    baseSpread: 0.020, bloom: 0.0060, bloomMax: 0.090, bloomRecover: 0.30,
+    recoil: 0.0030, recoilRecover: 0.14, recoilYaw: 0.0014, swayBase: 0.004,
+    adsFov: 62, adsSpreadMult: 0.45,
+    moveSpreadMult: 1.2, headMult: 1.7, range: 26, reloadTime: 1.4,
+    desc: "极限射速近战微冲，弹匣极小，机动性顶尖，贴脸爆发王者。",
+  },
+  // 幻影精准：极致精度、快换弹、低伤害，纯靠爆头
+  dmr_phantom: {
+    id: "dmr_phantom", name: "幻影精准", weaponType: "dmr", tier: 3,
+    magSize: 25, reserveAmmo: 100, fireDelay: 0.14, damage: 28,
+    baseSpread: 0.0025, bloom: 0.0015, bloomMax: 0.022, bloomRecover: 0.15,
+    recoil: 0.0090, recoilRecover: 0.09, recoilYaw: 0.0008, swayBase: 0.002,
+    adsFov: 36, adsSpreadMult: 0.12,
+    moveSpreadMult: 2.6, headMult: 3.0, range: 80, reloadTime: 1.9,
+    desc: "高精度低后坐力精准步枪，单发伤害低但爆头倍率极高，技巧型武器。",
+  },
+  // 重型左轮：.50 口径手枪，单发毁灭性，射速极慢
+  pistol_revolver: {
+    id: "pistol_revolver", name: "重型左轮", weaponType: "pistol", tier: 3,
+    magSize: 6, reserveAmmo: 36, fireDelay: 0.36, damage: 72,
+    baseSpread: 0.008, bloom: 0.0040, bloomMax: 0.050, bloomRecover: 0.14,
+    recoil: 0.0140, recoilRecover: 0.06, recoilYaw: 0.0020, swayBase: 0.005,
+    adsFov: 52, adsSpreadMult: 0.22,
+    moveSpreadMult: 1.6, headMult: 2.5, range: 55, reloadTime: 2.2,
+    desc: ".50 大口径左轮，单发近乎致命，弹匣仅 6 发、射速极慢，硬核副武器。",
+  },
+  // 暗影狙击：机动型狙击，更快射速、更低伤害、更短开镜
+  sniper_shadow: {
+    id: "sniper_shadow", name: "暗影狙击", weaponType: "sniper", tier: 2,
+    magSize: 8, reserveAmmo: 40, fireDelay: 0.85, damage: 70,
+    baseSpread: 0.0012, bloom: 0.0015, bloomMax: 0.012, bloomRecover: 0.10,
+    recoil: 0.0300, recoilRecover: 0.06, recoilYaw: 0.0008, swayBase: 0.0018,
+    adsFov: 28, adsSpreadMult: 0.08,
+    moveSpreadMult: 5.0, headMult: 2.2, range: 100, reloadTime: 2.6,
+    desc: "机动型狙击枪，射速更快、开镜更宽，单发略低，适合游走狙。",
+  },
+  // 双管破门者：双管霰弹，2 发弹容，单发毁灭性近距杀伤
+  shotgun_db: {
+    id: "shotgun_db", name: "双管破门者", weaponType: "shotgun", tier: 3,
+    magSize: 2, reserveAmmo: 24, fireDelay: 0.22, damage: 95,
+    baseSpread: 0.038, bloom: 0.006, bloomMax: 0.060, bloomRecover: 0.14,
+    recoil: 0.0300, recoilRecover: 0.06, recoilYaw: 0.0050, swayBase: 0.005,
+    adsFov: 62, adsSpreadMult: 0.65,
+    moveSpreadMult: 1.1, headMult: 1.2, range: 20, reloadTime: 2.4,
+    desc: "双管霰弹枪，仅 2 发但每发近距致命，射速快、换弹慢，决死近战神器。",
+  },
 };
 
 export const WEAPON_LIST = Object.values(WEAPONS);
 
 // 干员可使用的武器 ID（按职业）—— 每职业含主武器 + 副武器(手枪)
+// 扩展武器按职业特性分配：突击获重型步枪+黄蜂微冲+左轮；侦察获幻影精准+暗影狙击+双管；支援获重型步枪+双管+左轮
 export const OPERATOR_WEAPONS: Record<OperatorClass, string[]> = {
-  assault: ["ar_vk12", "ar_rx9", "smg_vex", "shotgun_ks12", "shotgun_r8", "pistol_p9", "pistol_m45", "pistol_machine"],
-  recon: ["dmr_sr7", "dmr_km4", "sniper_lrx", "sniper_km50", "smg_vex", "pistol_p9", "pistol_m45"],
-  support: ["lmg_mgx", "lmg_k24", "shotgun_ks12", "pistol_p9", "pistol_m45"],
+  assault: ["ar_vk12", "ar_rx9", "ar_mk7", "smg_vex", "smg_wasp", "shotgun_ks12", "shotgun_r8", "pistol_p9", "pistol_m45", "pistol_machine", "pistol_revolver"],
+  recon: ["dmr_sr7", "dmr_km4", "dmr_phantom", "sniper_lrx", "sniper_km50", "sniper_shadow", "smg_vex", "smg_wasp", "pistol_p9", "pistol_m45", "pistol_revolver"],
+  support: ["lmg_mgx", "lmg_k24", "ar_mk7", "shotgun_ks12", "shotgun_r8", "shotgun_db", "pistol_p9", "pistol_m45", "pistol_revolver"],
 };
 
 export interface OperatorDef {

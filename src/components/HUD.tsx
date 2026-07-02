@@ -31,6 +31,7 @@ export function HUD() {
   const selectedOp = useGameStore((s) => s.selectedOp);
   const ads = useGameStore((s) => s.ads);
   const weaponName = useGameStore((s) => s.weaponName);
+  const cheatMode = useGameStore((s) => s.cheatMode);
 
   const hpPct = Math.max(0, (hp / maxHp) * 100);
   const hpLow = hpPct <= 30;
@@ -340,6 +341,18 @@ export function HUD() {
       {banner && (
         <div className="absolute left-1/2 bottom-24 -translate-x-1/2 text-center animate-fade-in">
           <p className="font-pixel text-xs text-tac-400 text-glow-tac">{banner}</p>
+        </div>
+      )}
+
+      {/* 作弊模式指示器（~ 键切换，离线专用） */}
+      {cheatMode && (
+        <div className="absolute right-4 top-16 border border-gold-500/60 bg-void-900/80 px-3 py-1.5 animate-flicker">
+          <p className="font-pixel text-[9px] text-gold-400 text-glow-gold leading-none">
+            作弊模式 · 无限金币
+          </p>
+          <p className="font-term text-[10px] text-gold-400/60 leading-none mt-1">
+            ~ 切换 · 离线专用
+          </p>
         </div>
       )}
 

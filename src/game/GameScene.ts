@@ -81,6 +81,20 @@ export class GameScene {
         e.preventDefault();
         useGameStore.getState().toggleStatusPanel();
       }
+      // ~ 键（Backquote）：切换作弊模式（离线专用，无限金币 + 解锁全部）
+      if (e.code === "Backquote" && useGameStore.getState().gameState === "playing") {
+        e.preventDefault();
+        const gs = useGameStore.getState();
+        gs.toggleCheatMode();
+        const on = useGameStore.getState().cheatMode;
+        if (on) {
+          inventory.cheatGrantAll();
+          gs.showBanner("作弊模式 [ON] · 无限金币 · 全武器解锁", 2600);
+          audio.play("pickup");
+        } else {
+          gs.showBanner("作弊模式 [OFF]", 1800);
+        }
+      }
     };
     window.addEventListener("keydown", this.handleTabKey);
 
@@ -687,6 +701,8 @@ export class GameScene {
       if (snap.captureOwner === "alpha") audio.play("capture");
       this.prevCaptureOwner = snap.captureOwner;
     }
+    // 作弊模式：定期补满金币（每帧检查，便宜）
+    if (gs.cheatMode) inventory.cheatTopUpGold();
     gs.decayDamageFlash(1 / 60);
   }
 

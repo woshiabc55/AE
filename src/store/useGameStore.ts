@@ -85,6 +85,8 @@ interface GameStore {
   // 横幅/提示
   banner: string | null;
   matchWinner: Team | null;
+  // 作弊模式（离线专用，~ 键切换）：开启后无限金币 + 解锁全部武器
+  cheatMode: boolean;
 
   // actions
   setSettings: (s: Partial<GameSettings>) => void;
@@ -108,6 +110,8 @@ interface GameStore {
   resume: () => void;
   setStatusPanel: (v: boolean) => void;
   toggleStatusPanel: () => void;
+  setCheatMode: (v: boolean) => void;
+  toggleCheatMode: () => void;
 }
 
 const freshMatch = (mode: GameMode): MatchInfo => {
@@ -173,6 +177,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   teammatesOnRadar: [],
   banner: null,
   matchWinner: null,
+  cheatMode: false,
 
   setSettings: (s) => {
     const next = { ...get().settings, ...s };
@@ -244,6 +249,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
   setStatusPanel: (v) => set({ showStatusPanel: v }),
   toggleStatusPanel: () => set((s) => ({ showStatusPanel: !s.showStatusPanel })),
+  setCheatMode: (v) => set({ cheatMode: v }),
+  toggleCheatMode: () => set((s) => ({ cheatMode: !s.cheatMode })),
 }));
 
 export { DEFAULT_SETTINGS } from "@/lib/storage";

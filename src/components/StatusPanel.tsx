@@ -24,6 +24,7 @@ export function StatusPanel() {
   const match = useGameStore((s) => s.match);
   const selectedMode = useGameStore((s) => s.selectedMode);
   const selectedMap = useGameStore((s) => s.selectedMap);
+  const cheatMode = useGameStore((s) => s.cheatMode);
 
   if (!show) return null;
 
@@ -127,6 +128,16 @@ export function StatusPanel() {
                 {match.phase === "prep" ? "准备阶段" : match.phase === "roundOver" ? "回合结算" : "交战中"}
               </span>
             </div>
+
+            {/* 作弊模式状态（~ 键切换） */}
+            {cheatMode && (
+              <div className="mt-2 border border-gold-500/50 bg-gold-500/10 px-2 py-1 flex items-center justify-between">
+                <span className="font-pixel text-[9px] text-gold-400 text-glow-gold">
+                  作弊模式 · 无限金币 · 全武器解锁
+                </span>
+                <span className="font-term text-[10px] text-gold-400/60">离线专用</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
