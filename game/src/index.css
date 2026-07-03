@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --amber: #ffb000;
+  --tactical-black: #0d0f0c;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #0d0f0c;
+  color: #e8e8d8;
+  overflow: hidden;
+  font-family: "VT323", monospace;
+  user-select: none;
+  cursor: default;
+}
+
+/* 像素字体类 */
+.font-pixel {
+  font-family: "Press Start 2P", monospace;
+}
+.font-mono-pixel {
+  font-family: "VT323", monospace;
+}
+
+/* 像素化图片/画布渲染 */
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+/* CRT 扫描线覆盖层 */
+.crt-scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.18) 3px,
+    rgba(0, 0, 0, 0.18) 4px
+  );
+  z-index: 50;
+  mix-blend-mode: multiply;
+}
+
+/* CRT 暗角 */
+.crt-vignette::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  z-index: 49;
+}
+
+/* 像素文字描边 */
+.text-stroke {
+  -webkit-text-stroke: 2px #0d0f0c;
+  paint-order: stroke fill;
+}
+.text-stroke-sm {
+  -webkit-text-stroke: 1px #0d0f0c;
+  paint-order: stroke fill;
+}
+
+/* 闪烁光标 */
+.cursor-blink::after {
+  content: "_";
+  animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 隐藏滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0f0c;
+}
+::-webkit-scrollbar-thumb {
+  background: #1a2417;
+  border: 1px solid #ffb000;
+}
+
+/* 输入范围滑块像素化 */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  background: #111a0f;
+  border: 2px solid #1a2417;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 18px;
+  background: #ffb000;
+  border: 2px solid #0d0f0c;
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  background: #ffb000;
+  border: 2px solid #0d0f0c;
+  cursor: pointer;
+}
+
+/* canvas 始终像素化 */
+canvas {
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
