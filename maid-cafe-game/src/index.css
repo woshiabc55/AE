@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-cream: #FFF7F2;
+  --bg-sakura: #FFE4EC;
+  --paper: #FFFCFD;
+  --line: rgba(255, 145, 170, 0.18);
+  color-scheme: light;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "Noto Sans SC", "Zen Maru Gothic", sans-serif;
+  background:
+    radial-gradient(120% 80% at 80% -10%, #FFE4EC 0%, transparent 55%),
+    radial-gradient(120% 80% at -10% 110%, #E0CFE0 0%, transparent 55%),
+    radial-gradient(140% 100% at 50% 50%, #FFF7F2 0%, #FFFCFD 70%);
+  color: #5C1B2E;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* 纸面颗粒纹理叠加 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(rgba(255, 145, 170, 0.06) 1px, transparent 1px),
+    radial-gradient(rgba(200, 162, 200, 0.05) 1px, transparent 1px);
+  background-size: 14px 14px, 22px 22px;
+  background-position: 0 0, 7px 11px;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+  z-index: 0;
+}
+
+@layer components {
+  .panel {
+    @apply bg-white/80 backdrop-blur-md rounded-chubby border border-white/60 shadow-soft;
+  }
+  .panel-flat {
+    @apply bg-white/70 backdrop-blur rounded-soft border border-white/60;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 px-3 py-1 rounded-pill text-xs font-medium bg-white/70 border border-sakura-200/60;
+  }
+  .btn-pink {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-pill font-title font-bold
+      bg-gradient-to-b from-sakura-300 to-sakura-400 text-white
+      border-2 border-white shadow-soft
+      transition-all duration-150
+      hover:-translate-y-0.5 hover:shadow-chubby
+      active:translate-y-0 active:shadow-press;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-pill font-medium
+      bg-white/70 text-sakura-700 border border-sakura-200
+      hover:bg-white hover:-translate-y-0.5 transition-all duration-150;
+  }
+  .btn-mint {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-pill font-title font-bold
+      bg-gradient-to-b from-mint-400 to-mint-500 text-white
+      border-2 border-white shadow-soft
+      hover:-translate-y-0.5 hover:shadow-chubby transition-all duration-150;
+  }
+  .stat-bar {
+    @apply h-2 rounded-pill bg-sakura-100 overflow-hidden;
+  }
+}
+
+/* 樱花飘落粒子层 */
+.petal-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.petal {
+  position: absolute;
+  top: -5vh;
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle at 30% 30%, #FFD9E3 0%, #FFB7C5 60%, #FF8FA8 100%);
+  border-radius: 50% 0 50% 50%;
+  filter: drop-shadow(0 0 2px rgba(255, 145, 170, 0.4));
+  animation: petalFall linear infinite;
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #FFCAD8; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #FFB7C5; }
+
+/* 选中态 */
+::selection { background: #FFB7C5; color: #fff; }
