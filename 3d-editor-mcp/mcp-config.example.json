@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "forge-3d-editor": {
+      "command": "node",
+      "args": ["/workspace/3d-editor-mcp/mcp-server.js"],
+      "env": {}
+    }
+  }
+}

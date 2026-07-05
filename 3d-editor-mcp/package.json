@@ -1,0 +1,15 @@
+{
+  "name": "3d-editor-mcp",
+  "version": "1.0.0",
+  "description": "3D 建模编辑器 - 通过对话实时建模，带 MCP 后端，AI 可自主建模",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.4",
+    "ws": "^8.18.0"
+  }
+}
