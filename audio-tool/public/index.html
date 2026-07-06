@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>音频工具 — 视频提取 & 声音剪辑</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://unpkg.com/wavesurfer.js@7"></script>
+  <script src="https://unpkg.com/wavesurfer.js@7/dist/plugins/regions.esm.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>🎵 音频工具</h1>
+    <span class="sub">视频音频提取 · 声音剪辑</span>
+  </header>
+
+  <main class="layout">
+    <!-- 左侧：上传与提取 -->
+    <section class="panel panel-source">
+      <h2>1. 上传文件</h2>
+      <div id="dropzone" class="dropzone">
+        <input type="file" id="fileInput" accept="video/*,audio/*" hidden />
+        <p>点击或拖拽文件到这里</p>
+        <small>支持视频 (mp4/mov/mkv...) 与音频 (mp3/wav/m4a...)</small>
+      </div>
+      <div id="fileInfo" class="file-info hidden"></div>
+
+      <h2>2. 提取音频（可选）</h2>
+      <div class="row">
+        <label>格式
+          <select id="extractFormat">
+            <option value="mp3">MP3</option>
+            <option value="wav">WAV</option>
+            <option value="m4a">M4A/AAC</option>
+          </select>
+        </label>
+        <label>采样率
+          <select id="extractAr">
+            <option value="">原始</option>
+            <option value="44100">44.1k</option>
+            <option value="48000">48k</option>
+          </select>
+        </label>
+        <button id="extractBtn" class="btn" disabled>提取并下载</button>
+      </div>
+
+      <h2>3. 输出设置</h2>
+      <div class="row">
+        <label>格式
+          <select id="renderFormat">
+            <option value="mp3">MP3</option>
+            <option value="wav">WAV</option>
+            <option value="m4a">M4A/AAC</option>
+          </select>
+        </label>
+        <label>采样率
+          <select id="renderAr">
+            <option value="44100">44.1k</option>
+            <option value="48000">48k</option>
+          </select>
+        </label>
+        <label>比特率
+          <select id="renderBitrate">
+            <option value="128k">128k</option>
+            <option value="192k" selected>192k</option>
+            <option value="320k">320k</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 中间：波形与选区 -->
+    <section class="panel panel-wave">
+      <h2>波形可视化 · 选区剪辑</h2>
+      <div id="waveform"></div>
+      <div class="wave-controls">
+        <button id="playBtn" class="btn" disabled>▶ 播放</button>
+        <button id="stopBtn" class="btn" disabled>■ 停止</button>
+        <span id="timeLabel" class="time">00:00.00 / 00:00.00</span>
+      </div>
+      <div class="hint">在波形上拖动鼠标创建选区 → 点击「添加为片段」加入剪辑列表。</div>
+
+      <div class="sel-info">
+        <span>当前选区：</span>
+        <span id="selStart">--</span> ~ <span id="selEnd">--</span>
+        <span>（<span id="selDur">0.00</span>s）</span>
+        <button id="addSegBtn" class="btn btn-primary" disabled>+ 添加为片段</button>
+      </div>
+    </section>
+
+    <!-- 右侧：片段列表 -->
+    <section class="panel panel-segments">
+      <h2>4. 剪辑片段 <span id="segCount" class="badge">0</span></h2>
+      <div id="segList" class="seg-list">
+        <div class="empty">尚未添加片段</div>
+      </div>
+      <div class="render-area">
+        <button id="renderBtn" class="btn btn-primary" disabled>开始渲染拼接</button>
+        <div id="progressBox" class="hidden">
+          <div class="progress"><div id="progressBar"></div></div>
+          <span id="progressMsg"></span>
+        </div>
+        <a id="downloadLink" class="btn btn-success hidden" href="#">下载结果</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
