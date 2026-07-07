@@ -21,18 +21,165 @@ let envSettings = {
 // 选中的颜色（工具栏）
 let currentColor = "#4cc9f0";
 
+// ============ LOD 渲染系统（近显清晰，远显低面）============
+const lodSettings = {
+  enabled: true,
+  near: 40,   // < near  : LOD0 全细节（近显清晰）
+  mid: 100,   // < mid   : LOD1 中等（窗户/细节隐藏）
+              // >= mid  : LOD2 仅主体（远显低面）
+};
+const lodStats = { 0: 0, 1: 0, 2: 0 };
+let lodDirty = true; // 是否需要重新计算 LOD
+const _camPos = new THREE.Vector3();
+const _objPos = new THREE.Vector3();
+
+// 判断物体属于哪个 LOD 级别（基于 name 后缀或 group 字段）
+function getObjectLODTier(obj) {
+  // 名称含 _body / _main  -> 主体（LOD2 也要显示）
+  // 名称含 _window / _win / _roof / _detail / _dec / _equip / _antenna / _ac / _light（除地标）-> 细节
+  // 其他默认 -> 中等细节
+  const n = (obj.name || "").toLowerCase();
+  if (/_body|_main|_trunk|_pole|_base|_ground|_plaza|_road|_sidewalk|_curb|_fountain|_bench|_lamp|hydrant_body|stack_/.test(n)) {
+    return 2; // 主体类（远也显示）
+  }
+  if (/_win|_roof|_door|_detail|_dec|_equip|_antenna|_ac_|_smoke|_lid|_top|_spire|_cross|_line|_manhole/.test(n)) {
+    return 0; // 装饰细节（仅 LOD0 显示）
+  }
+  return 1; // 中等细节（LOD0/1 显示）
+}
+
+// 根据摄像机距离决定物体可见性
+function updateLOD() {
+  if (!lodSettings.enabled) {
+    // 全部显示
+    for (const [id, mesh] of meshes) {
+      const obj = lastSnapshot.objects.find((o) => o.id === id);
+      if (obj && obj.visible !== false) mesh.visible = true;
+    }
+    lodStats[0] = lodStats[1] = lodStats[2] = 0;
+    updateLODStats();
+    return;
+  }
+  _camPos.copy(camera.position);
+  lodStats[0] = lodStats[1] = lodStats[2] = 0;
+  const objMap = new Map(lastSnapshot.objects.map((o) => [o.id, o]));
+  for (const [id, mesh] of meshes) {
+    const obj = objMap.get(id);
+    if (!obj) continue;
+    if (obj.visible === false) { mesh.visible = false; continue; }
+    // 计算距离（用 mesh 世界位置）
+    mesh.getWorldPosition(_objPos);
+    const dist = _camPos.distanceTo(_objPos);
+    let tier;
+    if (dist < lodSettings.near) tier = 0;
+    else if (dist < lodSettings.mid) tier = 1;
+    else tier = 2;
+    // 该物体属于哪一级
+    const objTier = getObjectLODTier(obj);
+    // 显示规则：tier >= objTier 时可见
+    //   LOD0 (近) 显示 objTier 0/1/2 全部
+    //   LOD1 (中) 显示 objTier 1/2
+    //   LOD2 (远) 显示 objTier 2 仅主体
+    mesh.visible = tier >= objTier;
+    lodStats[tier]++;
+  }
+  updateLODStats();
+}
+
+function updateLODStats() {
+  const el0 = document.getElementById("lodStat0");
+  const el1 = document.getElementById("lodStat1");
+  const el2 = document.getElementById("lodStat2");
+  if (el0) el0.textContent = `LOD0 近: ${lodStats[0]}`;
+  if (el1) el1.textContent = `LOD1 中: ${lodStats[1]}`;
+  if (el2) el2.textContent = `LOD2 远: ${lodStats[2]}`;
+  // 高亮当前摄像机所在级别
+  const camDist = camera ? camera.position.length() : 0;
+  let activeTier;
+  if (camDist < lodSettings.near) activeTier = 0;
+  else if (camDist < lodSettings.mid) activeTier = 1;
+  else activeTier = 2;
+  [el0, el1, el2].forEach((el, i) => {
+    if (!el) return;
+    el.classList.toggle("active", i === activeTier);
+  });
+}
+
+// ============ 可拉伸 UI（拖拽分隔条）============
+function setupResizers() {
+  const workspace = document.getElementById("workspace");
+  const resizerLeft = document.getElementById("resizerLeft");
+  const resizerRight = document.getElementById("resizerRight");
+  let dragging = null;
+  let startX = 0;
+  let startW = 0;
+
+  function applyWidths(leftW, rightW) {
+    workspace.style.setProperty("--w-left", `${leftW}px`);
+    workspace.style.setProperty("--w-right", `${rightW}px`);
+  }
+
+  function onMove(e) {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (dragging === "left") {
+      const newW = Math.max(140, Math.min(420, startW + dx));
+      applyWidths(newW, parseInt(getComputedStyle(workspace).getPropertyValue("--w-right")) || 340);
+    } else if (dragging === "right") {
+      const newW = Math.max(240, Math.min(560, startW - dx));
+      applyWidths(parseInt(getComputedStyle(workspace).getPropertyValue("--w-left")) || 200, newW);
+    }
+    // 拖动时持续更新视口尺寸
+    if (camera && renderer) {
+      const w = viewport.clientWidth;
+      const h = viewport.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+  }
+
+  function onUp() {
+    if (dragging) {
+      document.querySelectorAll(".resizer").forEach((r) => r.classList.remove("dragging"));
+      dragging = null;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      lodDirty = true;
+    }
+  }
+
+  function bind(el, side) {
+    el.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      dragging = side;
+      startX = e.clientX;
+      startW = side === "left"
+        ? document.getElementById("toolbar").offsetWidth
+        : document.getElementById("chatpanel").offsetWidth;
+      el.classList.add("dragging");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+    });
+  }
+  bind(resizerLeft, "left");
+  bind(resizerRight, "right");
+  document.addEventListener("mousemove", onMove);
+  document.addEventListener("mouseup", onUp);
+}
+
 // ============ 初始化 ============
 function init() {
   // 场景
   scene = new THREE.Scene();
   scene.background = new THREE.Color(envSettings.background);
-  scene.fog = new THREE.Fog(envSettings.background, 25, 70);
+  scene.fog = new THREE.Fog(envSettings.background, 60, 250);
 
   // 相机
   const w = viewport.clientWidth;
   const h = viewport.clientHeight;
-  camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 1000);
-  camera.position.set(7, 6, 9);
+  camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 1000);
+  camera.position.set(40, 35, 50);
   camera.lookAt(0, 0.5, 0);
 
   // 渲染器
@@ -53,15 +200,15 @@ function init() {
   scene.add(ambientLight);
 
   sunLight = new THREE.DirectionalLight(0xffffff, envSettings.sun);
-  sunLight.position.set(8, 12, 6);
+  sunLight.position.set(40, 80, 30);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.mapSize.set(4096, 4096);
   sunLight.shadow.camera.near = 0.5;
-  sunLight.shadow.camera.far = 50;
-  sunLight.shadow.camera.left = -15;
-  sunLight.shadow.camera.right = 15;
-  sunLight.shadow.camera.top = 15;
-  sunLight.shadow.camera.bottom = -15;
+  sunLight.shadow.camera.far = 250;
+  sunLight.shadow.camera.left = -100;
+  sunLight.shadow.camera.right = 100;
+  sunLight.shadow.camera.top = 100;
+  sunLight.shadow.camera.bottom = -100;
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
 
@@ -71,7 +218,7 @@ function init() {
   scene.add(fillLight);
 
   // 地面
-  const groundGeo = new THREE.PlaneGeometry(60, 60);
+  const groundGeo = new THREE.PlaneGeometry(400, 400);
   const groundMat = new THREE.MeshStandardMaterial({
     color: 0x0f1620,
     roughness: 0.95,
@@ -85,14 +232,14 @@ function init() {
   scene.add(groundMesh);
 
   // 网格辅助
-  gridHelper = new THREE.GridHelper(60, 60, 0x00e5d4, 0x1f2b39);
+  gridHelper = new THREE.GridHelper(160, 32, 0x00e5d4, 0x1f2b39);
   gridHelper.material.opacity = 0.35;
   gridHelper.material.transparent = true;
   gridHelper.position.y = 0.001;
   scene.add(gridHelper);
 
   // 坐标轴
-  const axesHelper = new THREE.AxesHelper(2);
+  const axesHelper = new THREE.AxesHelper(4);
   axesHelper.position.y = 0.01;
   scene.add(axesHelper);
 
@@ -101,7 +248,7 @@ function init() {
   orbit.enableDamping = true;
   orbit.dampingFactor = 0.08;
   orbit.minDistance = 2;
-  orbit.maxDistance = 60;
+  orbit.maxDistance = 300;
   orbit.maxPolarAngle = Math.PI * 0.495;
   orbit.target.set(0, 0.5, 0);
 
@@ -117,6 +264,9 @@ function init() {
 
   // 拾取
   setupPicking();
+
+  // 可拉伸 UI（拖拽分隔条）
+  setupResizers();
 
   // 窗口大小
   window.addEventListener("resize", onResize);
@@ -278,6 +428,8 @@ function handleSceneEvent(event) {
   }
   refreshOutline();
   updateObjCount();
+  // 场景变更后重新计算 LOD
+  lodDirty = true;
 }
 
 function rebuildFromSnapshot(snapshot) {
@@ -578,10 +730,23 @@ function updateObjCount() {
 let lastTime = performance.now();
 let frames = 0;
 let fps = 60;
+let lastCamPos = new THREE.Vector3();
+let lodAccum = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   orbit.update();
+
+  // LOD 渲染更新：摄像机移动距离超过阈值才重新计算（节省性能）
+  if (lodSettings.enabled) {
+    if (lodDirty || lastCamPos.distanceToSquared(camera.position) > 4) {
+      // 距离>2m 才更新，或被显式标记 dirty
+      updateLOD();
+      lastCamPos.copy(camera.position);
+      lodDirty = false;
+    }
+  }
+
   renderer.render(scene, camera);
 
   // FPS
@@ -601,6 +766,7 @@ function onResize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+  lodDirty = true;
 }
 
 // ============ WebSocket 连接 ============
@@ -715,9 +881,10 @@ function bindUI() {
 
   // 顶部按钮
   document.getElementById("resetCamBtn").addEventListener("click", () => {
-    camera.position.set(7, 6, 9);
+    camera.position.set(40, 35, 50);
     orbit.target.set(0, 0.5, 0);
     orbit.update();
+    lodDirty = true;
   });
   document.getElementById("gridToggleBtn").addEventListener("click", () => {
     gridHelper.visible = !gridHelper.visible;
@@ -729,6 +896,45 @@ function bindUI() {
   document.getElementById("clearBtn").addEventListener("click", () => {
     if (confirm("确定要清空整个场景吗？")) sendOp({ op: "clear" });
   });
+
+  // LOD 控制绑定（近显清晰，远显低面）
+  const lodEnable = document.getElementById("lodEnable");
+  const lodNear = document.getElementById("lodNear");
+  const lodMid = document.getElementById("lodMid");
+  const lodNearVal = document.getElementById("lodNearVal");
+  const lodMidVal = document.getElementById("lodMidVal");
+  if (lodEnable) {
+    lodEnable.addEventListener("change", (e) => {
+      lodSettings.enabled = e.target.checked;
+      lodDirty = true;
+      toast(lodSettings.enabled ? "LOD 已启用（近显清晰，远显低面）" : "LOD 已禁用（全部显示）");
+    });
+  }
+  if (lodNear) {
+    lodNear.addEventListener("input", (e) => {
+      lodSettings.near = parseFloat(e.target.value);
+      lodNearVal.textContent = lodSettings.near;
+      // 确保 near < mid
+      if (lodSettings.near >= lodSettings.mid) {
+        lodSettings.mid = lodSettings.near + 10;
+        lodMid.value = lodSettings.mid;
+        lodMidVal.textContent = lodSettings.mid;
+      }
+      lodDirty = true;
+    });
+  }
+  if (lodMid) {
+    lodMid.addEventListener("input", (e) => {
+      lodSettings.mid = parseFloat(e.target.value);
+      lodMidVal.textContent = lodSettings.mid;
+      if (lodSettings.mid <= lodSettings.near) {
+        lodSettings.near = Math.max(10, lodSettings.mid - 10);
+        lodNear.value = lodSettings.near;
+        lodNearVal.textContent = lodSettings.near;
+      }
+      lodDirty = true;
+    });
+  }
 
   // 操作按钮
   document.getElementById("dupBtn").addEventListener("click", () => {

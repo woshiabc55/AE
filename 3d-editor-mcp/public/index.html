@@ -41,9 +41,9 @@
     </div>
   </header>
 
-  <main class="workspace">
+  <main class="workspace" id="workspace">
     <!-- 左侧：几何体工具栏 -->
-    <aside class="toolbar">
+    <aside class="toolbar" id="toolbar">
       <div class="tool-section">
         <div class="tool-label">几何体</div>
         <div class="tool-grid">
@@ -126,6 +126,9 @@
       </div>
     </aside>
 
+    <!-- 拖拽分隔条：左侧工具栏 ↔ 视口 -->
+    <div class="resizer resizer-left" id="resizerLeft" title="拖动调整工具栏宽度"></div>
+
     <!-- 中间：3D 视口 -->
     <section class="viewport-wrap">
       <div id="viewport" class="viewport"></div>
@@ -133,13 +136,39 @@
         <div class="hud-coord" id="hudCoord">x: 0.0  y: 0.0  z: 0.0</div>
         <div class="hud-hint">左键旋转 · 右键平移 · 滚轮缩放 · 点击物体选中</div>
       </div>
+      <!-- LOD 控制面板（近显清晰，远显低面）-->
+      <div class="lod-panel" id="lodPanel">
+        <div class="lod-head">
+          <span class="lod-title">LOD 层次细节</span>
+          <label class="lod-toggle">
+            <input type="checkbox" id="lodEnable" checked />
+            <span>启用</span>
+          </label>
+        </div>
+        <div class="lod-row">
+          <label>近 LOD0 <span id="lodNearVal">40</span>m</label>
+          <input type="range" id="lodNear" min="10" max="100" step="5" value="40" />
+        </div>
+        <div class="lod-row">
+          <label>中 LOD1 <span id="lodMidVal">100</span>m</label>
+          <input type="range" id="lodMid" min="50" max="200" step="5" value="100" />
+        </div>
+        <div class="lod-stats">
+          <span class="lod-stat" id="lodStat0">LOD0: 0</span>
+          <span class="lod-stat" id="lodStat1">LOD1: 0</span>
+          <span class="lod-stat" id="lodStat2">LOD2: 0</span>
+        </div>
+      </div>
       <div class="viewport-axes" id="axesGizmo">
         <span class="axis x">X</span><span class="axis y">Y</span><span class="axis z">Z</span>
       </div>
     </section>
 
+    <!-- 拖拽分隔条：视口 ↔ 右侧对话 -->
+    <div class="resizer resizer-right" id="resizerRight" title="拖动调整对话面板宽度"></div>
+
     <!-- 右侧：对话面板 -->
-    <aside class="chatpanel">
+    <aside class="chatpanel" id="chatpanel">
       <div class="chat-head">
         <div class="chat-title">
           <span class="chat-pulse"></span>
