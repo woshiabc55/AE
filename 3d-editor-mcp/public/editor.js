@@ -39,10 +39,10 @@ function getObjectLODTier(obj) {
   // 名称含 _window / _win / _roof / _detail / _dec / _equip / _antenna / _ac / _light（除地标）-> 细节
   // 其他默认 -> 中等细节
   const n = (obj.name || "").toLowerCase();
-  if (/_body|_main|_trunk|_pole|_base|_ground|_plaza|_road|_sidewalk|_curb|_fountain|_bench|_lamp|hydrant_body|stack_/.test(n)) {
+  if (/_body|_main|_trunk|_pole|_base|_ground|_plaza|_road|_sidewalk|_curb|_fountain|_bench|_lamp|hydrant_body|stack_|_deck|_pier|_bowl|_field|_nave|_tower|_water|_soil|_box$|_entry|_hole|_sign|_plate|_pole|_water/.test(n)) {
     return 2; // 主体类（远也显示）
   }
-  if (/_win|_roof|_door|_detail|_dec|_equip|_antenna|_ac_|_smoke|_lid|_top|_spire|_cross|_line|_manhole/.test(n)) {
+  if (/_win|_roof|_door|_detail|_dec|_equip|_antenna|_ac_|_smoke|_lid|_top|_spire|_cross|_line|_manhole|_wheel|_arm|_head|_headlight|_lamp_top|_post|_rail|_strip|_lily|_rock|_crown|_c[0-9]|_bell|_badge|_light_r|_light_b|_glass|_flagpole|_flag|_tower_roof|_canopy|_sign$|_bloom|_stem|_beach/.test(n)) {
     return 0; // 装饰细节（仅 LOD0 显示）
   }
   return 1; // 中等细节（LOD0/1 显示）
