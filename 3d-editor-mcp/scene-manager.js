@@ -55,6 +55,19 @@ class SceneManager {
     material = "standard",
     metalness = 0.2,
     roughness = 0.5,
+    // v5 扩展 PBR
+    emissive = "#000000",
+    emissiveIntensity = 0,
+    opacity = 1.0,
+    transparent = false,
+    castShadow = true,
+    receiveShadow = true,
+    // v5 纹理
+    texture = null,
+    // v5 分组
+    group = null,
+    // v5.2 动画
+    anim = null,
   } = {}) {
     if (!GEOMETRY_TYPES.includes(type)) {
       throw new Error(`未知几何体类型: ${type}。支持: ${GEOMETRY_TYPES.join(", ")}`);
@@ -72,12 +85,82 @@ class SceneManager {
       material,
       metalness,
       roughness,
+      emissive,
+      emissiveIntensity,
+      opacity,
+      transparent,
+      castShadow,
+      receiveShadow,
+      texture: texture ? this.normalizeTexture(texture) : null,
+      group,
+      anim: anim ? this.normalizeAnim(anim) : null,
       visible: true,
       createdAt: Date.now(),
     };
     this.objects.set(id, obj);
     this.emit({ action: "create", object: obj });
     return obj;
+  }
+
+  // 规范化纹理
+  normalizeTexture(t) {
+    if (typeof t === "string") {
+      return { type: t, color1: "#ffffff", color2: "#000000", scale: 1, repeat: 1, rotation: 0 };
+    }
+    return {
+      type: t.type || "checker",
+      color1: t.color1 || "#ffffff",
+      color2: t.color2 || "#000000",
+      scale: t.scale ?? 1,
+      repeat: t.repeat ?? 1,
+      rotation: t.rotation ?? 0,
+    };
+  }
+
+  // v5.2 规范化动画
+  normalizeAnim(a) {
+    if (typeof a === "string") {
+      return { type: a, speed: 1, amp: 1, phase: 0, pivot: null };
+    }
+    return {
+      type: a.type || "light_pulse",
+      speed: a.speed ?? 1,
+      amp: a.amp ?? 1,
+      phase: a.phase ?? 0,
+      pivot: Array.isArray(a.pivot) ? a.pivot : null,
+    };
+  }
+
+  // v5.2 设置动画
+  setAnim(idOrName, anim) {
+    const obj = this.find(idOrName);
+    if (!obj) throw new Error(`物体不存在: ${idOrName}`);
+    obj.anim = anim ? this.normalizeAnim(anim) : null;
+    this.emit({ action: "update", id: obj.id, after: { ...obj } });
+    return obj;
+  }
+
+  // v5 保存场景
+  saveScene(name) {
+    return {
+      version: "5.0",
+      name: name || "untitled",
+      timestamp: Date.now(),
+      objects: Array.from(this.objects.values()),
+      count: this.objects.size,
+    };
+  }
+
+  // v5 加载场景
+  loadScene(data) {
+    if (!data || !Array.isArray(data.objects)) throw new Error("无效的场景数据");
+    this.clear();
+    for (const obj of data.objects) {
+      const newId = randomUUID();
+      this.objects.set(newId, { ...obj, id: newId });
+    }
+    this.emit({ action: "refresh", snapshot: this.snapshot() });
+    return this.objects.size;
   }
 
   defaultSize(type) {

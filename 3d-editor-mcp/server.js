@@ -47,6 +47,41 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // API: 保存场景
+  if (req.url === "/api/save" && req.method === "POST") {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      try {
+        const { name } = JSON.parse(body || "{}");
+        const data = scene.saveScene(name || "scene");
+        fs.mkdirSync(path.join(__dirname, "saves"), { recursive: true });
+        const fname = `${(name || "scene").replace(/[^\w-]/g, "_")}-${Date.now()}.json`;
+        fs.writeFileSync(path.join(__dirname, "saves", fname), JSON.stringify(data, null, 2));
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, file: fname, count: data.count }));
+      } catch (e) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: e.message }));
+      }
+    });
+    return;
+  }
+
+  // API: 列出保存
+  if (req.url === "/api/saves" && req.method === "GET") {
+    try {
+      const dir = path.join(__dirname, "saves");
+      const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).reverse() : [];
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, files }));
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: e.message }));
+    }
+    return;
+  }
+
   // API: 执行指令
   if (req.url === "/api/command" && req.method === "POST") {
     let body = "";
