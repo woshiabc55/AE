@@ -1,9 +1,8 @@
 {
-  "name": "bead-studio",
+  "name": "linguaverse",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "homepage": "https://woshiabc55.github.io/AE",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

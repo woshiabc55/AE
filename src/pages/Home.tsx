@@ -1,121 +1,122 @@
-// 创作工作台主页
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/common/Button';
+import { useAuthStore } from '@/store/useAuthStore';
+import { Hero } from '@/components/home/Hero';
+import { LanguageShowcase } from '@/components/home/LanguageShowcase';
+import { FeatureGrid } from '@/components/home/FeatureGrid';
+import { StatsBand } from '@/components/home/StatsBand';
+import { CoursePreview } from '@/components/home/CoursePreview';
 
-import { Header } from "@/components/Workspace/Header";
-import { CanvasPanel } from "@/components/Workspace/CanvasPanel";
-import { Toolbar } from "@/components/Workspace/Toolbar";
-import { Palette } from "@/components/Workspace/Palette";
-import { RigToolbar } from "@/components/Skeleton/RigToolbar";
-import { Timeline } from "@/components/Animation/Timeline";
-import { ArtworkList } from "@/components/Gallery/ArtworkList";
-import { Panel } from "@/components/common/Panel";
-import { useUIStore } from "@/store/useUIStore";
-import { Brush, Bone, Film, Palette as PaletteIcon } from "lucide-react";
-
-export default function Home() {
-  const mode = useUIStore((s) => s.mode);
-  const showGallery = useUIStore((s) => s.showGallery);
-
+function PublicNav() {
+  const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
   return (
-    <div className="h-full flex flex-col bg-ink-900 bg-noise">
-      <Header />
-
-      <div className="flex-1 flex min-h-0">
-        {/* 左侧栏 */}
-        <aside className="w-64 border-r border-ink-600/60 bg-ink-800/40 flex flex-col">
-          {mode === "draw" && (
-            <Panel title="绘制工具" icon={<Brush size={14} />}>
-              <Toolbar />
-            </Panel>
-          )}
-          {mode === "rig" && (
-            <Panel title="骨架绑定" icon={<Bone size={14} />}>
-              <RigToolbar />
-            </Panel>
-          )}
-          {mode === "animate" && (
-            <Panel title="动画播放" icon={<Film size={14} />}>
-              <Timeline />
-            </Panel>
-          )}
-        </aside>
-
-        {/* 中央画布 */}
-        <CanvasPanel />
-
-        {/* 右侧栏 */}
-        <aside className="w-64 border-l border-ink-600/60 bg-ink-800/40 flex flex-col">
-          {mode === "draw" && (
-            <Panel title="调色板" icon={<PaletteIcon size={14} />}>
-              <Palette />
-            </Panel>
-          )}
-          {mode === "rig" && (
-            <Panel title="骨架预览" icon={<Bone size={14} />}>
-              <RigPreviewHelp />
-            </Panel>
-          )}
-          {mode === "animate" && (
-            <Panel title="动画提示" icon={<Film size={14} />}>
-              <AnimateHelp />
-            </Panel>
-          )}
-        </aside>
+    <header className="absolute top-0 inset-x-0 z-30">
+      <div className="container mx-auto max-w-[1280px] px-6">
+        <div className="flex h-20 items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="grid h-9 w-9 place-items-center rounded-lg bg-ink-900">
+              <span className="font-display text-lg font-bold italic text-amber-500">L</span>
+            </div>
+            <div className="leading-none">
+              <div className="font-display text-lg font-semibold tracking-tight text-ink-900">
+                Lingua<span className="text-amber-500">Verse</span>
+              </div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-ink-500">多语境</div>
+            </div>
+          </Link>
+          <nav className="hidden items-center gap-8 text-sm font-medium text-ink-600 md:flex">
+            <a href="#languages" className="transition-colors hover:text-ink-900">语言</a>
+            <a href="#features" className="transition-colors hover:text-ink-900">能力</a>
+            <a href="#courses" className="transition-colors hover:text-ink-900">课程</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            {user ? (
+              <Button size="sm" onClick={() => navigate('/dashboard')}>
+                进入学习 <ArrowRight size={16} />
+              </Button>
+            ) : (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>
+                  登录
+                </Button>
+                <Button size="sm" onClick={() => navigate('/login')}>
+                  免费注册
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
       </div>
-
-      {showGallery && <ArtworkList />}
-    </div>
+    </header>
   );
 }
 
-function RigPreviewHelp() {
+function FooterCTA() {
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
   return (
-    <div className="p-4 space-y-3 text-xs font-mono text-ink-300 leading-relaxed">
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-ember-400 mb-2 font-pixel text-[10px]">操作流程</div>
-        <ol className="space-y-1.5 list-decimal list-inside">
-          <li>选择「添加关节」，点击画布放置节点</li>
-          <li>选择「连接骨骼」，依次点击两个关节</li>
-          <li>选择「指派格子」，点击骨骼后框选拼豆</li>
-          <li>选择「移动关节」，拖拽调整位置</li>
-        </ol>
+    <section className="bg-ivory-100 pb-24 pt-4">
+      <div className="container mx-auto max-w-[1280px] px-6">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-ink-900 via-ink-800 to-ink-900 px-8 py-16 text-center sm:px-16 sm:py-20">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(200,149,109,0.25),transparent_60%)]" />
+          <div className="relative">
+            <h2 className="mx-auto max-w-2xl font-display text-display-md font-semibold text-ivory-100">
+              今天的第一句话，<span className="italic text-amber-400">从现在开始</span>
+            </h2>
+            <p className="mx-auto mt-5 max-w-md text-sm leading-relaxed text-ink-300">
+              注册即享全部课程与互动模块，5 分钟完成定级，立刻进入你的专属学习路径。
+            </p>
+            <div className="mt-8 flex justify-center">
+              <Button size="lg" variant="amber" onClick={() => navigate(user ? '/dashboard' : '/login')}>
+                {user ? '回到学习仪表盘' : '立即开启学习之旅'}
+                <ArrowRight size={18} />
+              </Button>
+            </div>
+          </div>
+        </div>
       </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-mint-400 mb-2 font-pixel text-[10px]">变形原理</div>
-        <p>
-          每根骨骼影响其绑定的拼豆格子。当关节移动时，相关格子会跟随骨骼做刚体变换（旋转 + 缩放 + 平移），实现可拉动动画。
-        </p>
-      </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-sun-500/30">
-        <div className="text-sun-500 mb-1 font-pixel text-[10px]">小提示</div>
-        <p>建议先在绘制模式完成形象，再切到骨架模式绑定。半面镜像下，骨架也建议对称放置。</p>
-      </div>
-    </div>
+    </section>
   );
 }
 
-function AnimateHelp() {
+function Footer() {
   return (
-    <div className="p-4 space-y-3 text-xs font-mono text-ink-300 leading-relaxed">
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-ember-400 mb-2 font-pixel text-[10px]">录制流程</div>
-        <ol className="space-y-1.5 list-decimal list-inside">
-          <li>拖拽关节摆出起始姿势</li>
-          <li>点击「录制关键帧」保存当前姿态</li>
-          <li>拖动时间轴到新位置</li>
-          <li>调整关节为新姿势，再次录制</li>
-          <li>点击「播放」预览动画</li>
-        </ol>
+    <footer className="border-t border-ink-900/[0.08] bg-ivory-100 py-10">
+      <div className="container mx-auto max-w-[1280px] px-6">
+        <div className="flex flex-col items-center justify-between gap-4 text-sm text-ink-500 sm:flex-row">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900">
+              <span className="font-display text-base font-bold italic text-amber-500">L</span>
+            </div>
+            <span className="font-display font-semibold text-ink-900">LinguaVerse</span>
+            <span className="text-xs">· 多语境沉浸式语言学习</span>
+          </div>
+          <div className="text-xs">© {new Date().getFullYear()} LinguaVerse. 让世界听见你的声音。</div>
+        </div>
       </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-mint-400 mb-2 font-pixel text-[10px]">可拉动动画</div>
-        <p>
-          关键帧之间会自动插值过渡（ease-in-out 缓动）。拖动时间轴可实时预览任意时刻的姿态。
-        </p>
+    </footer>
+  );
+}
+
+export function HomePage() {
+  return (
+    <div className="min-h-screen bg-paper">
+      <PublicNav />
+      <Hero />
+      <div id="languages">
+        <LanguageShowcase />
       </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-sun-500/30">
-        <div className="text-sun-500 mb-1 font-pixel text-[10px]">快捷操作</div>
-        <p>右键点击关键帧标记可快速删除。点击关键帧列表项可跳转到该帧。</p>
+      <div id="features">
+        <FeatureGrid />
       </div>
+      <StatsBand />
+      <div id="courses">
+        <CoursePreview />
+      </div>
+      <FooterCTA />
+      <Footer />
     </div>
   );
 }

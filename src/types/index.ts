@@ -1,73 +1,133 @@
-// 拼豆半面工坊 - 核心类型定义
+// 核心类型定义
 
-/** 拼豆格子 */
-export interface PixelCell {
-  x: number;
-  y: number;
-  color: string; // hex 格式，如 #ff6b35
-}
+export type LanguageCode = 'en' | 'ja' | 'ko';
+export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
+export type LessonType = 'vocabulary' | 'grammar' | 'speaking' | 'listening';
+export type LessonStatus = 'not_started' | 'in_progress' | 'completed';
+export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'platinum';
 
-/** 关节节点 */
-export interface Joint {
+export interface UserAccount {
   id: string;
-  x: number; // 网格坐标
-  y: number;
-  name: string;
-  parentBoneId?: string;
-}
-
-/** 骨骼连接 */
-export interface Bone {
-  id: string;
-  fromJointId: string;
-  toJointId: string;
-  influencedCells: string[]; // 受影响格子键 "x,y"
-}
-
-/** 骨架数据 */
-export interface SkeletonData {
-  joints: Joint[];
-  bones: Bone[];
-}
-
-/** 关键帧中的关节位置快照 */
-export type JointPositions = Record<string, { x: number; y: number }>;
-
-/** 动画关键帧 */
-export interface Keyframe {
-  id: string;
-  time: number; // 0~1 归一化时间
-  jointPositions: JointPositions;
-}
-
-/** 作品记录（IndexedDB 持久化） */
-export interface ArtworkRecord {
-  id: string;
-  name: string;
-  thumbnail: string; // Base64 缩略图
-  gridSize: number; // 拼豆网格尺寸 (如 32 表示 32×32)
-  pixels: PixelCell[];
-  skeleton: SkeletonData;
-  keyframes: Keyframe[];
+  username: string;
+  email: string;
+  passwordHash: string;
+  avatar: string; // 颜色种子
   createdAt: number;
-  updatedAt: number;
+  targetLanguages: LanguageCode[];
+  placement: Partial<Record<LanguageCode, CEFRLevel>>;
 }
 
-/** 创作模式 */
-export type WorkMode = "draw" | "rig" | "animate";
-
-/** 绘制工具 */
-export type DrawTool = "brush" | "eraser" | "fill" | "picker";
-
-/** 工具状态 */
-export interface ToolState {
-  tool: DrawTool;
-  color: string;
-  brushSize: number;
+export interface LearnItem {
+  id: string;
+  prompt: string;
+  answer: string;
+  options?: string[];
+  translation: string;
+  audio?: string; // 发音文本（TTS）
+  explanation?: string;
 }
 
-/** 几何点 */
-export interface Point {
-  x: number;
-  y: number;
+export interface Lesson {
+  id: string;
+  courseId: string;
+  order: number;
+  title: string;
+  type: LessonType;
+  description: string;
+  items: LearnItem[];
+}
+
+export interface Course {
+  id: string;
+  language: LanguageCode;
+  level: CEFRLevel;
+  title: string;
+  subtitle: string;
+  description: string;
+  cover: string; // 渐变色定义
+  estimatedHours: number;
+  audience: string;
+  goal: string;
+  lessons: Lesson[];
+}
+
+export interface ProgressRecord {
+  id: string;
+  userId: string;
+  lessonId: string;
+  courseId: string;
+  language: LanguageCode;
+  status: LessonStatus;
+  accuracy: number;
+  xpEarned: number;
+  spentMinutes: number;
+  lastStudiedAt: number;
+}
+
+export interface StudyDay {
+  id: string;
+  userId: string;
+  date: string; // YYYY-MM-DD
+  minutes: number;
+  xp: number;
+  lessonsCompleted: number;
+}
+
+export interface Comment {
+  id: string;
+  userId: string;
+  authorName: string;
+  content: string;
+  createdAt: number;
+}
+
+export interface Post {
+  id: string;
+  userId: string;
+  authorName: string;
+  authorAvatar: string;
+  language: LanguageCode | 'general';
+  content: string;
+  topic: string;
+  likes: number;
+  likedByMe: boolean;
+  comments: Comment[];
+  createdAt: number;
+}
+
+export interface Achievement {
+  id: string;
+  name: string;
+  description: string;
+  icon: string; // lucide icon name
+  tier: AchievementTier;
+  goal: number;
+  metric: 'lessonsCompleted' | 'streakDays' | 'xpTotal' | 'languagesStudied' | 'minutesTotal';
+}
+
+export interface UnlockedAchievement {
+  id: string;
+  userId: string;
+  achievementId: string;
+  unlockedAt: number;
+}
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string;
+  avatar: string;
+  xp: number;
+  streak: number;
+  isCurrentUser?: boolean;
+}
+
+export interface LanguageMeta {
+  code: LanguageCode;
+  name: string; // 中文名
+  nativeName: string; // 原文
+  tagline: string;
+  blurb: string;
+  characters: string[]; // 装饰字符
+  accent: 'cambridge' | 'cinnabar' | 'indigo';
+  ttsLang: string;
 }

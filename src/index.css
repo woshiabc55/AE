@@ -3,11 +3,11 @@
 @tailwind utilities;
 
 :root {
-  font-family: "Noto Sans SC", "JetBrains Mono", -apple-system, BlinkMacSystemFont,
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Helvetica, Arial, sans-serif;
-  line-height: 1.5;
+  line-height: 1.6;
   font-weight: 400;
-  color-scheme: dark;
+  color-scheme: light;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -18,54 +18,71 @@
 html,
 body,
 #root {
-  height: 100%;
+  min-height: 100%;
   margin: 0;
 }
 
 body {
-  background-color: #0f0a1a;
-  color: #e6e0f5;
-  overflow: hidden;
+  background-color: #F7F2E9;
+  color: #1C1B29;
 }
 
 /* 全局滚动条 */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 107, 53, 0.35);
-  border-radius: 4px;
+  background: rgba(28, 27, 41, 0.18);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 107, 53, 0.6);
+  background: rgba(28, 27, 41, 0.32);
+  background-clip: padding-box;
+  border: 2px solid transparent;
 }
 
-/* 拼豆纹理背景 */
-.bg-bead-grid {
+/* 纸纹噪点背景 */
+.bg-paper {
+  background-color: #F7F2E9;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-  background-size: 16px 16px;
+    radial-gradient(circle at 20% 10%, rgba(200, 149, 109, 0.08), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(44, 74, 124, 0.06), transparent 45%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
 }
 
-/* 噪点纹理 */
-.bg-noise {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+/* 细描边卡片基类 */
+.surface {
+  background: #FDFBF6;
+  box-shadow: inset 0 0 0 1px rgba(28, 27, 41, 0.08);
 }
 
-/* 像素文字光晕 */
-.text-glow-ember {
-  text-shadow: 0 0 12px rgba(255, 107, 53, 0.55);
+/* 章节大序号装饰 */
+.deco-number {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+}
+
+/* 渐变文字 */
+.text-gradient-amber {
+  background: linear-gradient(120deg, #B17C54 0%, #C8956D 50%, #D9A880 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* 选中态 */
 ::selection {
-  background: rgba(255, 107, 53, 0.4);
-  color: #fff;
+  background: rgba(200, 149, 109, 0.28);
+  color: #1C1B29;
 }
 
 /* 隐藏数字输入框箭头 */
@@ -78,19 +95,27 @@ input[type="number"] {
   -moz-appearance: textfield;
 }
 
-/* 颜色选择器原生样式重置 */
-input[type="color"] {
-  -webkit-appearance: none;
-  appearance: none;
-  border: none;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
+/* 卡片悬停上浮 */
+.hover-lift {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
-input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
+.hover-lift:hover {
+  transform: translateY(-4px);
 }
-input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 6px;
+
+/* 闪烁光标动画用于录制按钮 */
+@keyframes pulseRec {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }
+.rec-dot {
+  animation: pulseRec 1.2s ease-in-out infinite;
+}
+
+/* 入场延迟工具类 */
+.delay-1 { animation-delay: 0.08s; }
+.delay-2 { animation-delay: 0.16s; }
+.delay-3 { animation-delay: 0.24s; }
+.delay-4 { animation-delay: 0.32s; }
+.delay-5 { animation-delay: 0.4s; }
+.delay-6 { animation-delay: 0.48s; }

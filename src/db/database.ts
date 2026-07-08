@@ -1,29 +1,53 @@
-// IndexedDB 数据库初始化
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
-import type { ArtworkRecord } from "@/types";
-
-interface PerlerBeadDB extends DBSchema {
-  artworks: {
+interface LinguaDB extends DBSchema {
+  progress: {
     key: string;
-    value: ArtworkRecord;
-    indexes: { "by_updatedAt": number; "by_name": string };
+    value: import('@/types').ProgressRecord;
+    indexes: { 'by_user': string; 'by_lesson': string; 'by_language': string };
+  };
+  studyDays: {
+    key: string;
+    value: import('@/types').StudyDay;
+    indexes: { 'by_user': string; 'by_user_date': [string, string] };
+  };
+  posts: {
+    key: string;
+    value: import('@/types').Post;
+    indexes: { 'by_created': number; 'by_language': string };
+  };
+  achievements: {
+    key: string;
+    value: import('@/types').UnlockedAchievement;
+    indexes: { 'by_user': string };
   };
 }
 
-const DB_NAME = "PerlerBeadStudio";
-const DB_VERSION = 1;
+let dbPromise: Promise<IDBPDatabase<LinguaDB>> | null = null;
 
-let dbPromise: Promise<IDBPDatabase<PerlerBeadDB>> | null = null;
-
-export function getDB(): Promise<IDBPDatabase<PerlerBeadDB>> {
+export function getDB(): Promise<IDBPDatabase<LinguaDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<PerlerBeadDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<LinguaDB>('LinguaVerseDB', 1, {
       upgrade(db) {
-        if (!db.objectStoreNames.contains("artworks")) {
-          const store = db.createObjectStore("artworks", { keyPath: "id" });
-          store.createIndex("by_updatedAt", "updatedAt");
-          store.createIndex("by_name", "name");
+        if (!db.objectStoreNames.contains('progress')) {
+          const s = db.createObjectStore('progress', { keyPath: 'id' });
+          s.createIndex('by_user', 'userId');
+          s.createIndex('by_lesson', 'lessonId');
+          s.createIndex('by_language', 'language');
+        }
+        if (!db.objectStoreNames.contains('studyDays')) {
+          const s = db.createObjectStore('studyDays', { keyPath: 'id' });
+          s.createIndex('by_user', 'userId');
+          s.createIndex('by_user_date', ['userId', 'date']);
+        }
+        if (!db.objectStoreNames.contains('posts')) {
+          const s = db.createObjectStore('posts', { keyPath: 'id' });
+          s.createIndex('by_created', 'createdAt');
+          s.createIndex('by_language', 'language');
+        }
+        if (!db.objectStoreNames.contains('achievements')) {
+          const s = db.createObjectStore('achievements', { keyPath: 'id' });
+          s.createIndex('by_user', 'userId');
         }
       },
     });
