@@ -1,0 +1,171 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 主题色变量 */
+  --color-space-900: #0a0a0f;
+  --color-space-800: #0f0f17;
+  --color-space-700: #15151f;
+  --color-space-600: #1a1a2e;
+  --color-cyan: #00d9ff;
+  --color-magenta: #ff2e88;
+  --color-bone: #ffaa00;
+  --color-ink-50: #e8e8f0;
+  --color-ink-100: #c8c8d8;
+  --color-ink-200: #9090a8;
+
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--color-space-900);
+  color: var(--color-ink-50);
+  overflow: hidden;
+  /* 深空背景：径向渐变光晕 + 微弱网格 */
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(0, 217, 255, 0.08), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(255, 46, 136, 0.06), transparent 40%),
+    linear-gradient(rgba(0, 217, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 217, 255, 0.02) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+}
+
+@layer components {
+  /* 玻璃态面板 */
+  .glass-panel {
+    @apply bg-space-800/80 backdrop-blur-md border border-cyan/10;
+    box-shadow: inset 0 0 0 1px rgba(0, 217, 255, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+  }
+
+  .glass-panel-hover:hover {
+    border-color: rgba(0, 217, 255, 0.3);
+    box-shadow: inset 0 0 0 1px rgba(0, 217, 255, 0.2), 0 8px 32px rgba(0, 217, 255, 0.15);
+  }
+
+  /* 主按钮：青蓝光晕 */
+  .btn-primary {
+    @apply px-3 py-1.5 rounded-md font-medium text-sm transition-all duration-200;
+    @apply bg-cyan/15 text-cyan border border-cyan/40;
+  }
+  .btn-primary:hover {
+    @apply bg-cyan/25 border-cyan/70;
+    box-shadow: 0 0 12px rgba(0, 217, 255, 0.5), 0 0 24px rgba(0, 217, 255, 0.2);
+  }
+  .btn-primary:active {
+    @apply bg-cyan/30;
+  }
+  .btn-primary:disabled {
+    @apply opacity-40 cursor-not-allowed;
+    box-shadow: none;
+  }
+
+  /* 品红辅助按钮 */
+  .btn-magenta {
+    @apply px-3 py-1.5 rounded-md font-medium text-sm transition-all duration-200;
+    @apply bg-magenta/15 text-magenta border border-magenta/40;
+  }
+  .btn-magenta:hover {
+    @apply bg-magenta/25 border-magenta/70;
+    box-shadow: 0 0 12px rgba(255, 46, 136, 0.5), 0 0 24px rgba(255, 46, 136, 0.2);
+  }
+
+  /* 工具按钮 */
+  .btn-tool {
+    @apply px-2.5 py-1.5 rounded-md text-sm transition-all duration-150;
+    @apply text-ink-100 hover:text-ink-50 hover:bg-cyan/10;
+    @apply border border-transparent hover:border-cyan/30;
+  }
+  .btn-tool.active {
+    @apply bg-cyan/20 text-cyan border-cyan/50;
+    box-shadow: 0 0 8px rgba(0, 217, 255, 0.4);
+  }
+
+  /* 标签 */
+  .label {
+    @apply text-[10px] uppercase tracking-wider text-ink-200 font-mono;
+  }
+
+  .divider {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-cyan/15 to-transparent;
+  }
+}
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.3);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 217, 255, 0.2);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 217, 255, 0.4);
+}
+
+/* 自定义 range 滑块 */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: rgba(0, 217, 255, 0.15);
+  border-radius: 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-cyan);
+  box-shadow: 0 0 8px rgba(0, 217, 255, 0.6);
+  border: 2px solid var(--color-space-900);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: rgba(0, 217, 255, 0.15);
+  border-radius: 2px;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-cyan);
+  border: 2px solid var(--color-space-900);
+  box-shadow: 0 0 8px rgba(0, 217, 255, 0.6);
+}
+
+/* 关键帧菱形 */
+.keyframe-diamond {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+/* 文字选中色 */
+::selection {
+  background: rgba(0, 217, 255, 0.3);
+  color: #ffffff;
+}
