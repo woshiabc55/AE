@@ -1,0 +1,110 @@
+/* 全局样式 */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --color-bg: #0f1419;
+  --color-bg-elev: #161c24;
+  --color-border: #2a3441;
+  --color-accent: #22d3ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Space Grotesk', 'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  background: var(--color-bg);
+  color: #e6ecf5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(90, 104, 120, 0.4);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 150, 168, 0.6);
+}
+
+/* ReactFlow 主题适配 */
+.react-flow {
+  background: #0f1419;
+}
+.react-flow__attribution {
+  display: none !important;
+}
+.react-flow__edge-path {
+  stroke-width: 1.5;
+}
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #22d3ee;
+  stroke-width: 2;
+}
+.react-flow__controls-button {
+  background: rgba(22, 28, 36, 0.9) !important;
+  border: 1px solid #2a3441 !important;
+  color: #bcc8d8 !important;
+  fill: #bcc8d8 !important;
+}
+.react-flow__controls-button:hover {
+  background: rgba(34, 211, 238, 0.15) !important;
+  color: #22d3ee !important;
+  fill: #22d3ee !important;
+}
+.react-flow__minimap {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.react-flow__handle {
+  width: 8px !important;
+  height: 8px !important;
+  border: 0 !important;
+  background: #22d3ee !important;
+  transition: transform 0.15s;
+}
+.react-flow__handle:hover {
+  transform: scale(1.4);
+}
+.react-flow__node {
+  font-family: inherit;
+}
+
+/* 输入框 placeholder 颜色 */
+input::placeholder,
+textarea::placeholder {
+  color: #5a6878;
+}
+
+/* 选中文本 */
+::selection {
+  background: rgba(34, 211, 238, 0.3);
+  color: #fff;
+}
+
+/* 工具类 */
+.text-balance {
+  text-wrap: balance;
+}
