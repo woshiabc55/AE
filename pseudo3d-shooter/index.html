@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>暗域突袭 — DARK STRIKE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 主渲染画布 -->
+    <canvas id="scene"></canvas>
+
+    <!-- HUD 覆盖层 -->
+    <div id="hud" class="hidden">
+      <!-- 左上：生命值 -->
+      <div class="hud-panel hud-tl">
+        <div class="hud-label">VITAL</div>
+        <div class="bar-wrap">
+          <div id="healthBar" class="bar bar-health"></div>
+          <div id="healthText" class="bar-text">100</div>
+        </div>
+        <div class="hud-label" style="margin-top:8px">ARMOR</div>
+        <div class="bar-wrap">
+          <div id="armorBar" class="bar bar-armor"></div>
+        </div>
+      </div>
+
+      <!-- 右上：关卡 / 分数 -->
+      <div class="hud-panel hud-tr">
+        <div class="hud-row"><span class="hud-key">LV</span><span id="levelNum" class="hud-val">01</span></div>
+        <div class="hud-row"><span class="hud-key">KILLS</span><span id="killCount" class="hud-val">0</span></div>
+        <div class="hud-row"><span class="hud-key">SCORE</span><span id="scoreVal" class="hud-val">0</span></div>
+      </div>
+
+      <!-- 中心准星 -->
+      <div id="crosshair">
+        <div class="ch ch-t"></div>
+        <div class="ch ch-r"></div>
+        <div class="ch ch-b"></div>
+        <div class="ch ch-l"></div>
+        <div class="ch ch-dot"></div>
+      </div>
+
+      <!-- 右下：武器 / 弹药 -->
+      <div class="hud-panel hud-br">
+        <div id="weaponName" class="weapon-name">M9 PISTOL</div>
+        <div class="ammo-row">
+          <span id="ammoCur" class="ammo-cur">12</span>
+          <span class="ammo-sep">/</span>
+          <span id="ammoMax" class="ammo-max">12</span>
+        </div>
+        <div class="weapon-slots">
+          <div class="wslot active" data-w="0">1</div>
+          <div class="wslot" data-w="1">2</div>
+          <div class="wslot" data-w="2">3</div>
+        </div>
+      </div>
+
+      <!-- 左下：任务提示 -->
+      <div class="hud-panel hud-bl">
+        <div class="hud-label">OBJECTIVE</div>
+        <div id="objective" class="objective-text">肃清区域 找到出口</div>
+      </div>
+
+      <!-- 受伤红屏 -->
+      <div id="damageVignette"></div>
+      <!-- 拾取提示 -->
+      <div id="pickupToast" class="pickup-toast hidden"></div>
+    </div>
+
+    <!-- 主菜单 -->
+    <div id="menu" class="overlay">
+      <div class="menu-bg"></div>
+      <div class="menu-content">
+        <div class="title-glitch">
+          <h1 class="game-title">DARK<span>STRIKE</span></h1>
+          <div class="subtitle">暗 域 突 袭 · 伪 3D 战 术 射 击</div>
+        </div>
+        <div class="menu-actions">
+          <button id="btnStart" class="btn-primary">开始任务</button>
+          <button id="btnHowTo" class="btn-secondary">操作说明</button>
+        </div>
+        <div class="menu-foot">
+          <span class="blink">●</span> 系统就绪 · 等待指令
+        </div>
+      </div>
+    </div>
+
+    <!-- 操作说明 -->
+    <div id="howto" class="overlay hidden">
+      <div class="panel howto-panel">
+        <h2>战 术 手 册</h2>
+        <div class="howto-grid">
+          <div class="ht-item"><kbd>W A S D</kbd><span>移动</span></div>
+          <div class="ht-item"><kbd>← →</kbd><span>转向</span></div>
+          <div class="ht-item"><kbd>鼠标</kbd><span>瞄准</span></div>
+          <div class="ht-item"><kbd>左键</kbd><span>射击</span></div>
+          <div class="ht-item"><kbd>R</kbd><span>装弹</span></div>
+          <div class="ht-item"><kbd>1 2 3</kbd><span>切换武器</span></div>
+          <div class="ht-item"><kbd>SHIFT</kbd><span>冲刺</span></div>
+          <div class="ht-item"><kbd>ESC</kbd><span>暂停</span></div>
+        </div>
+        <p class="howto-note">击杀全部敌人后，通往下一区域的门将会解锁。注意收集弹药与医疗包。</p>
+        <button id="btnHowToBack" class="btn-primary">返回</button>
+      </div>
+    </div>
+
+    <!-- 暂停 -->
+    <div id="pause" class="overlay hidden">
+      <div class="panel">
+        <h2>已 暂 停</h2>
+        <button id="btnResume" class="btn-primary">继续任务</button>
+        <button id="btnQuit" class="btn-secondary">放弃任务</button>
+      </div>
+    </div>
+
+    <!-- 关卡完成 -->
+    <div id="levelClear" class="overlay hidden">
+      <div class="panel clear-panel">
+        <h2>区域已肃清</h2>
+        <div class="clear-stats">
+          <div class="cs-row"><span>击杀</span><b id="lcKills">0</b></div>
+          <div class="cs-row"><span>用时</span><b id="lcTime">0s</b></div>
+          <div class="cs-row"><span>评分</span><b id="lcRank">S</b></div>
+        </div>
+        <button id="btnNext" class="btn-primary">进入下一区域</button>
+      </div>
+    </div>
+
+    <!-- 游戏结束 -->
+    <div id="gameOver" class="overlay hidden">
+      <div class="panel over-panel">
+        <h2>任 务 失 败</h2>
+        <p class="over-sub">你已倒下</p>
+        <button id="btnRetry" class="btn-primary">重新部署</button>
+        <button id="btnMenu" class="btn-secondary">返回主菜单</button>
+      </div>
+    </div>
+
+    <!-- 胜利 -->
+    <div id="victory" class="overlay hidden">
+      <div class="panel vic-panel">
+        <h2>任 务 完 成</h2>
+        <p class="vic-sub">所有区域已肃清</p>
+        <div class="clear-stats">
+          <div class="cs-row"><span>总击杀</span><b id="vicKills">0</b></div>
+          <div class="cs-row"><span>总分</span><b id="vicScore">0</b></div>
+        </div>
+        <button id="btnVictoryMenu" class="btn-primary">返回主菜单</button>
+      </div>
+    </div>
+
+    <!-- 加载提示 -->
+    <div id="loading" class="overlay">
+      <div class="loader">
+        <div class="loader-ring"></div>
+        <div class="loader-text">LOADING TACTICAL DATA...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
