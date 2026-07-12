@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>音乐收录工具</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">♪</span>
+      <div>
+        <h1>音乐收录工具</h1>
+        <p class="subtitle">多平台元数据搜索 · B站音轨提取 · 本地收录管理</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="search">搜索</button>
+      <button class="tab" data-tab="library">收藏库</button>
+      <button class="tab" data-tab="jobs">下载任务</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 法律声明 banner -->
+    <div class="notice" id="notice">
+      <strong>法律与版权声明:</strong>
+      本工具仅用于个人学习与已授权内容的本地收录。B站音轨通过 yt-dlp 提取公开视频,请遵守平台条款与著作权法。
+      网易云/QQ音乐仅提供元数据搜索,不下载音频。请勿将工具用于商业用途或传播未授权内容。
+      <button class="notice-close" onclick="document.getElementById('notice').style.display='none'">×</button>
+    </div>
+
+    <!-- 搜索 Tab -->
+    <section id="tab-search" class="tab-panel active">
+      <div class="search-bar">
+        <select id="platform-select"></select>
+        <input id="keyword-input" type="text" placeholder="输入关键词(歌曲/视频/歌手)后回车" />
+        <button id="search-btn">搜索</button>
+      </div>
+      <div class="platform-note" id="platform-note"></div>
+      <div id="search-status" class="status-line"></div>
+      <div id="search-results" class="results-grid"></div>
+    </section>
+
+    <!-- 收藏库 Tab -->
+    <section id="tab-library" class="tab-panel">
+      <div class="toolbar">
+        <h2>我的收录</h2>
+        <div class="stats" id="library-stats"></div>
+        <button id="refresh-library" class="ghost-btn">刷新</button>
+      </div>
+      <div id="library-list" class="results-grid"></div>
+    </section>
+
+    <!-- 下载任务 Tab -->
+    <section id="tab-jobs" class="tab-panel">
+      <div class="toolbar">
+        <h2>下载任务</h2>
+        <button id="refresh-jobs" class="ghost-btn">刷新</button>
+      </div>
+      <div id="jobs-list" class="jobs-list"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>音乐收录工具 · FastAPI + yt-dlp · 仅供个人学习使用</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
