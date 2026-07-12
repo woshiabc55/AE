@@ -1,0 +1,13 @@
+{
+  "name": "script-storage",
+  "version": "1.0.0",
+  "description": "存放《同桌》短片分镜头剧本的 Node.js 服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
