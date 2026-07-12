@@ -1,9 +1,10 @@
 // 顶部栏
 
 import { useState } from "react";
-import { Save, FolderOpen, FilePlus2, Circle } from "lucide-react";
+import { Save, FolderOpen, FilePlus2, Circle, Bot } from "lucide-react";
 import { useArtworkStore } from "@/store/useArtworkStore";
 import { useUIStore } from "@/store/useUIStore";
+import { useAIStore } from "@/store/useAIStore";
 import { ModeSwitcher } from "@/components/Workspace/ModeSwitcher";
 import { PixelButton } from "@/components/common/PixelButton";
 import { generateThumbnail } from "@/engine/renderer";
@@ -18,6 +19,9 @@ export function Header() {
   const markSaved = useArtworkStore((s) => s.markSaved);
   const newArtwork = useArtworkStore((s) => s.newArtwork);
   const setShowGallery = useUIStore((s) => s.setShowGallery);
+  const aiOpen = useAIStore((s) => s.isOpen);
+  const toggleAI = useAIStore((s) => s.toggle);
+  const aiThinking = useAIStore((s) => s.thinking);
 
   const [saving, setSaving] = useState(false);
 
@@ -86,6 +90,24 @@ export function Header() {
 
       {/* 右：操作 */}
       <div className="flex items-center gap-2">
+        <PixelButton
+          variant={aiOpen ? "mint" : "ghost"}
+          size="sm"
+          onClick={toggleAI}
+          active={aiOpen}
+          title="切换 AI 对话助手"
+        >
+          <span className="flex items-center gap-1.5">
+            <span className="relative">
+              <Bot size={14} />
+              {aiThinking && (
+                <span className="absolute -top-1 -right-1 w-1.5 h-1.5 bg-mint-400 rounded-full animate-ping" />
+              )}
+            </span>
+            <span className="hidden sm:inline">AI 助手</span>
+          </span>
+        </PixelButton>
+        <div className="h-6 w-px bg-ink-600/60" />
         <PixelButton
           variant="ghost"
           size="sm"

@@ -56,6 +56,10 @@ interface ArtworkState {
   clearGrid: () => void;
   setGridSize: (size: number) => void;
   setName: (name: string) => void;
+  /** 批量合并像素（用于 AI 生成 / 批量绘制），一次更新 */
+  mergePixels: (cells: Record<string, string>) => void;
+  /** 用整张像素数据替换当前画布 */
+  replacePixels: (cells: Record<string, string>) => void;
 
   // === 骨架动作 ===
   addJoint: (x: number, y: number, name?: string) => string;
@@ -132,6 +136,11 @@ export const useArtworkStore = create<ArtworkState>((set, get) => ({
     set({ gridSize: size, pixels: {}, skeleton: emptySkeleton(), keyframes: [], currentPose: {}, dirty: true }),
 
   setName: (name) => set({ name, dirty: true }),
+
+  mergePixels: (cells) =>
+    set((state) => ({ pixels: { ...state.pixels, ...cells }, dirty: true })),
+
+  replacePixels: (cells) => set({ pixels: { ...cells }, dirty: true }),
 
   addJoint: (x, y, name) => {
     const id = uuid();

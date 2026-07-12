@@ -7,13 +7,16 @@ import { Palette } from "@/components/Workspace/Palette";
 import { RigToolbar } from "@/components/Skeleton/RigToolbar";
 import { Timeline } from "@/components/Animation/Timeline";
 import { ArtworkList } from "@/components/Gallery/ArtworkList";
+import { AIChatPanel } from "@/components/AI/AIChatPanel";
 import { Panel } from "@/components/common/Panel";
 import { useUIStore } from "@/store/useUIStore";
+import { useAIStore } from "@/store/useAIStore";
 import { Brush, Bone, Film, Palette as PaletteIcon } from "lucide-react";
 
 export default function Home() {
   const mode = useUIStore((s) => s.mode);
   const showGallery = useUIStore((s) => s.showGallery);
+  const aiOpen = useAIStore((s) => s.isOpen);
 
   return (
     <div className="h-full flex flex-col bg-ink-900 bg-noise">
@@ -60,6 +63,13 @@ export default function Home() {
             </Panel>
           )}
         </aside>
+
+        {/* AI 对话面板（第 4 列，可收起） */}
+        {aiOpen && (
+          <aside className="w-80 flex-shrink-0 min-h-0">
+            <AIChatPanel />
+          </aside>
+        )}
       </div>
 
       {showGallery && <ArtworkList />}
