@@ -1,7 +1,8 @@
 // 顶部栏
 
 import { useState } from "react";
-import { Save, FolderOpen, FilePlus2, Circle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Save, FolderOpen, FilePlus2, Circle, Sparkles } from "lucide-react";
 import { useArtworkStore } from "@/store/useArtworkStore";
 import { useUIStore } from "@/store/useUIStore";
 import { ModeSwitcher } from "@/components/Workspace/ModeSwitcher";
@@ -86,6 +87,14 @@ export function Header() {
 
       {/* 右：操作 */}
       <div className="flex items-center gap-2">
+        <Link
+          to="/showcase"
+          title="SVG 动效展示"
+          className="font-mono text-xs px-2.5 py-1.5 rounded-lg border border-ember-500/40 text-ember-400 hover:bg-ember-500/10 transition-colors flex items-center gap-1.5"
+        >
+          <Sparkles size={14} />
+          <span className="hidden sm:inline">动效展示</span>
+        </Link>
         <PixelButton
           variant="ghost"
           size="sm"
