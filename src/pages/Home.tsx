@@ -1,121 +1,169 @@
-// 创作工作台主页
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Cpu, Zap, Gamepad2, Flame, Download, Sparkles } from 'lucide-react'
+import { PageShell } from '@/components/layout/PageShell'
+import { TerminalView } from '@/components/terminal/TerminalView'
+import { StatCard } from '@/components/cards/StatCard'
+import { SkillCard } from '@/components/cards/SkillCard'
+import { GameCard } from '@/components/cards/GameCard'
+import { MemeCard } from '@/components/cards/MemeCard'
+import { NeonButton } from '@/components/common/NeonButton'
+import { GlowCard } from '@/components/common/GlowCard'
+import { api } from '@/api/client'
+import type { Skill, Game, Meme } from '@/types'
 
-import { Header } from "@/components/Workspace/Header";
-import { CanvasPanel } from "@/components/Workspace/CanvasPanel";
-import { Toolbar } from "@/components/Workspace/Toolbar";
-import { Palette } from "@/components/Workspace/Palette";
-import { RigToolbar } from "@/components/Skeleton/RigToolbar";
-import { Timeline } from "@/components/Animation/Timeline";
-import { ArtworkList } from "@/components/Gallery/ArtworkList";
-import { Panel } from "@/components/common/Panel";
-import { useUIStore } from "@/store/useUIStore";
-import { Brush, Bone, Film, Palette as PaletteIcon } from "lucide-react";
+export function Home() {
+  const [skills, setSkills] = useState<Skill[]>([])
+  const [games, setGames] = useState<Game[]>([])
+  const [memes, setMemes] = useState<Meme[]>([])
 
-export default function Home() {
-  const mode = useUIStore((s) => s.mode);
-  const showGallery = useUIStore((s) => s.showGallery);
+  useEffect(() => {
+    api.listSkills().then(setSkills).catch(() => {})
+    api.listGames().then(setGames).catch(() => {})
+    api.listMemes().then(setMemes).catch(() => {})
+  }, [])
+
+  const topSkills = skills.slice(0, 6)
+  const hotGames = [...games].sort((a, b) => b.hot - a.hot).slice(0, 3)
+  const hotMemes = [...memes].sort((a, b) => b.hot - a.hot).slice(0, 3)
 
   return (
-    <div className="h-full flex flex-col bg-ink-900 bg-noise">
-      <Header />
+    <PageShell
+      title="AI 终端工坊"
+      subtitle="多 CLI 聚合 · 技能卡片化 · 流行文化数据库"
+    >
+      {/* Hero 区 */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6">
+        <GlowCard glow="green" flow className="xl:col-span-2 !p-0 overflow-hidden">
+          <div className="relative p-5">
+            <div className="absolute inset-0 bg-grid-glow opacity-30 pointer-events-none" />
+            <div className="relative flex items-start justify-between gap-4 mb-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-neon-green/10 border border-neon-green/30 mb-2">
+                  <Sparkles className="w-3 h-3 text-neon-green" />
+                  <span className="text-[10px] font-mono text-neon-green uppercase tracking-widest">
+                    system ready
+                  </span>
+                </div>
+                <h1 className="font-display text-3xl md:text-4xl font-black leading-tight">
+                  <span className="gradient-text">AI Terminal Forge</span>
+                </h1>
+                <p className="text-sm text-zinc-400 mt-2 max-w-md">
+                  一个界面统御 qwen / qoder / trae 三大 CLI，技能卡片化陈列，内置 48 款热门游戏与 65 条网络热梗数据库。
+                </p>
+              </div>
+              <div className="hidden md:flex flex-col gap-2">
+                <Link to="/terminal">
+                  <NeonButton variant="green" size="md">
+                    进入终端 <ArrowRight className="w-4 h-4" />
+                  </NeonButton>
+                </Link>
+                <Link to="/skills">
+                  <NeonButton variant="violet" size="md">
+                    技能广场 <Zap className="w-4 h-4" />
+                  </NeonButton>
+                </Link>
+              </div>
+            </div>
+            <TerminalView compact />
+          </div>
+        </GlowCard>
 
-      <div className="flex-1 flex min-h-0">
-        {/* 左侧栏 */}
-        <aside className="w-64 border-r border-ink-600/60 bg-ink-800/40 flex flex-col">
-          {mode === "draw" && (
-            <Panel title="绘制工具" icon={<Brush size={14} />}>
-              <Toolbar />
-            </Panel>
-          )}
-          {mode === "rig" && (
-            <Panel title="骨架绑定" icon={<Bone size={14} />}>
-              <RigToolbar />
-            </Panel>
-          )}
-          {mode === "animate" && (
-            <Panel title="动画播放" icon={<Film size={14} />}>
-              <Timeline />
-            </Panel>
-          )}
-        </aside>
-
-        {/* 中央画布 */}
-        <CanvasPanel />
-
-        {/* 右侧栏 */}
-        <aside className="w-64 border-l border-ink-600/60 bg-ink-800/40 flex flex-col">
-          {mode === "draw" && (
-            <Panel title="调色板" icon={<PaletteIcon size={14} />}>
-              <Palette />
-            </Panel>
-          )}
-          {mode === "rig" && (
-            <Panel title="骨架预览" icon={<Bone size={14} />}>
-              <RigPreviewHelp />
-            </Panel>
-          )}
-          {mode === "animate" && (
-            <Panel title="动画提示" icon={<Film size={14} />}>
-              <AnimateHelp />
-            </Panel>
-          )}
-        </aside>
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard icon="Cpu" label="CLI 接入" value="3" hint="qwen · qoder · trae" color="green" index={0} />
+          <StatCard icon="Zap" label="技能卡片" value={skills.length || '—'} hint="已收录技能数" color="violet" index={1} />
+          <StatCard icon="Gamepad2" label="游戏数据" value={games.length || '—'} hint="热门游戏收录" color="cyan" index={2} />
+          <StatCard icon="Flame" label="热梗词条" value={memes.length || '—'} hint="网络热梗收录" color="pink" index={3} />
+        </div>
       </div>
 
-      {showGallery && <ArtworkList />}
-    </div>
-  );
+      {/* 技能卡片墙 */}
+      <section className="mb-6">
+        <SectionHeader
+          title="核心技能卡片"
+          icon={<Zap className="w-4 h-4 text-neon-violet" />}
+          link="/skills"
+          linkText="查看全部"
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {topSkills.map((s, i) => (
+            <SkillCard key={s.id} skill={s} index={i} />
+          ))}
+        </div>
+      </section>
+
+      {/* 今日推荐 */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <SectionHeader
+            title="🔥 热门游戏 Top 3"
+            icon={<Gamepad2 className="w-4 h-4 text-neon-cyan" />}
+            link="/games"
+            linkText="游戏库"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {hotGames.map((g, i) => (
+              <GameCard key={g.id} game={g} index={i} />
+            ))}
+          </div>
+        </div>
+        <div>
+          <SectionHeader
+            title="🔥 热门梗 Top 3"
+            icon={<Flame className="w-4 h-4 text-neon-pink" />}
+            link="/memes"
+            linkText="热梗词典"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {hotMemes.map((m, i) => (
+              <MemeCard key={m.id} meme={m} index={i} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="mt-6">
+        <Link to="/scraper">
+          <GlowCard glow="orange" className="flex items-center justify-between gap-4 !p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-neon-orange/15 border border-neon-orange/40 grid place-items-center text-neon-orange">
+                <Download className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-zinc-100">抓取中心</p>
+                <p className="text-xs text-zinc-500">查看抓取队列、实时日志、导出数据</p>
+              </div>
+            </div>
+            <ArrowRight className="w-5 h-5 text-neon-orange" />
+          </GlowCard>
+        </Link>
+      </div>
+    </PageShell>
+  )
 }
 
-function RigPreviewHelp() {
+function SectionHeader({
+  title,
+  icon,
+  link,
+  linkText,
+}: {
+  title: string
+  icon: React.ReactNode
+  link: string
+  linkText: string
+}) {
   return (
-    <div className="p-4 space-y-3 text-xs font-mono text-ink-300 leading-relaxed">
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-ember-400 mb-2 font-pixel text-[10px]">操作流程</div>
-        <ol className="space-y-1.5 list-decimal list-inside">
-          <li>选择「添加关节」，点击画布放置节点</li>
-          <li>选择「连接骨骼」，依次点击两个关节</li>
-          <li>选择「指派格子」，点击骨骼后框选拼豆</li>
-          <li>选择「移动关节」，拖拽调整位置</li>
-        </ol>
-      </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-mint-400 mb-2 font-pixel text-[10px]">变形原理</div>
-        <p>
-          每根骨骼影响其绑定的拼豆格子。当关节移动时，相关格子会跟随骨骼做刚体变换（旋转 + 缩放 + 平移），实现可拉动动画。
-        </p>
-      </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-sun-500/30">
-        <div className="text-sun-500 mb-1 font-pixel text-[10px]">小提示</div>
-        <p>建议先在绘制模式完成形象，再切到骨架模式绑定。半面镜像下，骨架也建议对称放置。</p>
-      </div>
+    <div className="flex items-center justify-between mb-3">
+      <h3 className="font-display text-lg font-bold text-zinc-100 inline-flex items-center gap-2">
+        {icon}
+        {title}
+      </h3>
+      <Link to={link}>
+        <span className="text-xs text-zinc-400 hover:text-neon-green inline-flex items-center gap-1">
+          {linkText} <ArrowRight className="w-3 h-3" />
+        </span>
+      </Link>
     </div>
-  );
-}
-
-function AnimateHelp() {
-  return (
-    <div className="p-4 space-y-3 text-xs font-mono text-ink-300 leading-relaxed">
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-ember-400 mb-2 font-pixel text-[10px]">录制流程</div>
-        <ol className="space-y-1.5 list-decimal list-inside">
-          <li>拖拽关节摆出起始姿势</li>
-          <li>点击「录制关键帧」保存当前姿态</li>
-          <li>拖动时间轴到新位置</li>
-          <li>调整关节为新姿势，再次录制</li>
-          <li>点击「播放」预览动画</li>
-        </ol>
-      </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-ink-600/40">
-        <div className="text-mint-400 mb-2 font-pixel text-[10px]">可拉动动画</div>
-        <p>
-          关键帧之间会自动插值过渡（ease-in-out 缓动）。拖动时间轴可实时预览任意时刻的姿态。
-        </p>
-      </div>
-      <div className="bg-ink-900/60 rounded-lg p-3 border border-sun-500/30">
-        <div className="text-sun-500 mb-1 font-pixel text-[10px]">快捷操作</div>
-        <p>右键点击关键帧标记可快速删除。点击关键帧列表项可跳转到该帧。</p>
-      </div>
-    </div>
-  );
+  )
 }

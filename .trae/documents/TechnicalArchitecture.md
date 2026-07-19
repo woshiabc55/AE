@@ -1,207 +1,208 @@
 ## 1. 架构设计
 
 ```mermaid
-flowchart TD
-    subgraph "前端层 (React + Vite)"
-        "UI[页面组件]" --> "Store[Zustand 状态管理]"
-        "Store" --> "Engine[创作引擎核心]"
+flowchart TB
+    subgraph FE["前端层 (React + Vite)"]
+        UI["页面与组件"]
+        STORE["状态管理 Zustand"]
+        ROUTER["路由 React Router"]
     end
-    subgraph "创作引擎层"
-        "Engine" --> "Draw[半面绘制模块]"
-        "Engine" --> "Grid[拼豆网格模块]"
-        "Engine" --> "Rig[骨架绑定模块]"
-        "Engine" --> "Anim[动画插值模块]"
+    subgraph BE["后端层 (Node.js + Express)"]
+        API["REST API"]
+        SCRAPER["抓取引擎"]
+        CLI_PROXY["CLI 代理（qwen/qoder/trae）"]
     end
-    subgraph "数据层"
-        "Store" --> "DB[IndexedDB 存储模块]"
-        "DB" --> "IDB[(IndexedDB)]"
+    subgraph DATA["数据层"]
+        DB["本地 JSON 数据库"]
+        LOG["抓取日志"]
     end
-    subgraph "渲染层"
-        "Engine" --> "Canvas[Canvas 2D 渲染器]"
-    end
+    UI --> STORE
+    STORE --> API
+    API --> SCRAPER
+    API --> CLI_PROXY
+    SCRAPER --> DB
+    SCRAPER --> LOG
+    CLI_PROXY --> LOG
 ```
 
-## 2. 技术说明
-
-- **前端框架**：React@18 + TypeScript + Vite@5
-- **样式方案**：TailwindCSS@3 + CSS Variables（主题色管理）
-- **状态管理**：Zustand（轻量、无 boilerplate）
-- **渲染方案**：原生 Canvas 2D API（拼豆网格 + 骨架绘制 + 动画帧渲染）
-- **数据库**：IndexedDB（通过 `idb` 库封装，支持图案 + 骨架 + 关键帧持久化）
-- **初始化工具**：`npm create vite@latest` React + TS 模板
-- **后端**：无（纯前端应用，数据全部存浏览器）
+## 2. 技术选型
+- **前端**：React@18 + Vite@5 + TypeScript + TailwindCSS@3 + Zustand + React Router v6
+- **动效**：Framer Motion（卡片入场、终端切换、悬浮微交互）
+- **图标**：lucide-react
+- **初始化工具**：Vite
+- **后端**：Node.js + Express@4（提供 CLI 代理与抓取 API）
+- **数据存储**：本地 JSON 文件（`server/data/*.json`），低门槛可读可改
+- **CLI 模拟**：后端使用 `child_process.spawn` 调用真实 CLI（若环境已安装），未安装时回退到内置模拟输出流
 
 ## 3. 路由定义
-
 | 路由 | 用途 |
 |------|------|
-| `/` | 创作工作台（默认进入，含绘制/骨架/动画三模式切换） |
-| `/gallery` | 存档管理面板（作品列表、导入导出） |
+| `/` | 总览驾驶舱（技能卡片墙 + 终端预览 + 今日推荐） |
+| `/terminal` | AI 终端（qwen / qoder / trae 切换） |
+| `/skills` | 技能广场（全部技能卡片） |
+| `/games` | 热门游戏库 |
+| `/memes` | 热梗词典 |
+| `/scraper` | 抓取中心（任务队列 + 日志） |
 
 ## 4. API 定义
 
-无后端 API。所有数据通过 IndexedDB 本地存取，封装为 `db` 模块：
-
-```typescript
-// 数据库接口定义
-interface ArtworkRecord {
-  id: string;              // UUID
-  name: string;            // 作品名称
-  thumbnail: string;       // Base64 缩略图
-  gridSize: number;        // 拼豆网格尺寸 (如 32 表示 32×32)
-  pixels: PixelCell[];     // 拼豆格子数据 [{x, y, color}]
-  skeleton: SkeletonData;  // 骨架数据
-  keyframes: Keyframe[];   // 关键帧数组
-  createdAt: number;
-  updatedAt: number;
+### 4.1 CLI 代理
+```ts
+// POST /api/cli/run
+interface RunRequest {
+  cli: 'qwen' | 'qoder' | 'trae';
+  command: string;
 }
-
-interface PixelCell {
-  x: number;
-  y: number;
-  color: string;  // hex 格式
+interface RunResponse {
+  sessionId: string;
+  output: string; // 流式分块返回
 }
+// GET /api/cli/stream/:sessionId  (SSE 流)
+```
 
-interface SkeletonData {
-  joints: Joint[];      // 关节节点
-  bones: Bone[];        // 骨骼连接
-}
-
-interface Joint {
+### 4.2 游戏与热梗
+```ts
+// GET /api/games?category=&q=
+interface Game {
   id: string;
-  x: number;            // 网格坐标
-  y: number;
-  name: string;
-  parentBoneId?: string;
+  name: string;          // 游戏名
+  alias?: string;        // 英文名/别名
+  category: string[];    // MOBA/FPS/RPG/二次元/沙盒/竞技
+  cover: string;         // 封面图 URL
+  hot: number;           // 热度 0-100
+  desc: string;          // 简介
+  platform: string[];    // PC/手游/主机
+  tags: string[];
 }
-
-interface Bone {
+// GET /api/memes?category=&q=
+interface Meme {
   id: string;
-  fromJointId: string;
-  toJointId: string;
-  influencedCells: number[]; // 受影响格子索引
-}
-
-interface Keyframe {
-  id: string;
-  time: number;          // 0~1 归一化时间
-  jointPositions: Record<string, {x: number; y: number}>;
+  name: string;          // 梗名
+  meaning: string;       // 释义
+  origin: string;        // 出处
+  era: string;           // 年代/爆发期 e.g. 2024
+  hot: number;           // 热度 0-100
+  example: string;       // 示例用法
+  emoji: string;         // 代表 emoji
 }
 ```
 
-## 5. 服务器架构图
+### 4.3 抓取任务
+```ts
+// POST /api/scrape
+interface ScrapeRequest {
+  type: 'game' | 'meme';
+  targetId: string;
+}
+// GET /api/scrape/tasks
+interface ScrapeTask {
+  id: string;
+  type: 'game' | 'meme';
+  target: string;
+  status: 'pending' | 'running' | 'done' | 'failed';
+  progress: number;      // 0-100
+  createdAt: number;
+  log: string[];
+}
+// GET /api/scrape/stream  (SSE 实时日志)
+```
 
-无后端服务，跳过。
+## 5. 服务端架构图
+
+```mermaid
+flowchart LR
+    CTRL["路由 Controller"] --> SVC["Service 层"]
+    SVC --> REPO["Repository 层"]
+    REPO --> DB[("JSON 数据库")]
+    SVC --> CLI["CLI Spawn"]
+    SVC --> LOG[("日志文件")]
+```
+
+### 5.1 模块职责
+- **routes/**：HTTP 路由层，参数校验
+- **services/**：业务编排（抓取流程、CLI 调用、数据聚合）
+- **repositories/**：JSON 文件读写，提供 CRUD
+- **cli/**：CLI 进程封装，统一 qwen/qoder/trae 调用接口
 
 ## 6. 数据模型
 
-### 6.1 数据模型定义
-
+### 6.1 ER 图
 ```mermaid
 erDiagram
-    Artwork ||--o{ PixelCell : contains
-    Artwork ||--|| SkeletonData : has
-    Artwork ||--o{ Keyframe : has
-    SkeletonData ||--o{ Joint : contains
-    SkeletonData ||--o{ Bone : contains
-    Bone }o--|| Joint : "from"
-    Bone }o--|| Joint : "to"
-    Keyframe ||--o{ JointPosition : stores
-
-    Artwork {
-        string id PK
-        string name
-        string thumbnail
-        number gridSize
-        number createdAt
-        number updatedAt
-    }
-    PixelCell {
-        number x
-        number y
-        string color
-    }
-    Joint {
-        string id PK
-        number x
-        number y
-        string name
-    }
-    Bone {
-        string id PK
-        string fromJointId FK
-        string toJointId FK
-    }
-    Keyframe {
-        string id PK
-        number time
-    }
+    GAME ||--o{ TAG : has
+    MEME ||--o{ EXAMPLE : has
+    SKILL }o--|| CLI : belongs_to
+    SCRAPE_TASK }o--|| GAME : targets
+    SCRAPE_TASK }o--|| MEME : targets
 ```
 
-### 6.2 数据定义语言（IndexedDB Schema）
+### 6.2 数据初始化
+- `server/data/games.json`：预置 40+ 款热门游戏（含国服与全球）
+- `server/data/memes.json`：预置 60+ 条网络热梗（2023-2026）
+- `server/data/skills.json`：预置 12+ 张技能卡片，关联到 qwen/qoder/trae
+- `server/data/logs/scrape.log`：抓取日志（追加写入）
 
-```javascript
-// IndexedDB 数据库结构
-db = {
-  name: "PerlerBeadStudio",
-  version: 1,
-  stores: {
-    artworks: {
-      keyPath: "id",
-      indexes: [
-        { name: "by_updatedAt", keyPath: "updatedAt" },
-        { name: "by_name", keyPath: "name" }
-      ]
-    }
-  }
-}
-```
-
-## 7. 项目目录结构（整理框架）
+## 7. 目录结构
 
 ```
-perler-bead-studio/
-├── src/
-│   ├── components/              # UI 组件层
-│   │   ├── Workspace/           # 创作工作台
-│   │   │   ├── CanvasPanel.tsx       # 画布主面板
-│   │   │   ├── Toolbar.tsx           # 工具栏
-│   │   │   ├── Palette.tsx           # 调色板
-│   │   │   └── ModeSwitcher.tsx      # 模式切换
-│   │   ├── Skeleton/            # 骨架绑定面板
-│   │   │   ├── JointEditor.tsx       # 关节编辑器
-│   │   │   └── BoneConnector.tsx     # 骨骼连接器
-│   │   ├── Animation/           # 动画面板
-│   │   │   ├── Timeline.tsx          # 时间轴
-│   │   │   └── PlaybackControls.tsx  # 播放控制
-│   │   ├── Gallery/             # 存档管理
-│   │   │   ├── ArtworkList.tsx       # 作品列表
-│   │   │   └── ArtworkCard.tsx       # 作品卡片
-│   │   └── common/              # 通用组件
-│   ├── engine/                  # 创作引擎核心层
-│   │   ├── DrawingEngine.ts     # 半面绘制 + 镜像
-│   │   ├── GridEngine.ts        # 拼豆网格化
-│   │   ├── SkeletonEngine.ts    # 骨架绑定与变形
-│   │   ├── AnimationEngine.ts   # 关键帧插值
-│   │   └── Renderer.ts          # Canvas 渲染器
-│   ├── store/                   # 状态管理层
-│   │   ├── useArtworkStore.ts   # 作品状态
-│   │   ├── useToolStore.ts      # 工具状态
-│   │   └── useUIStore.ts        # UI 状态
-│   ├── db/                      # 数据持久化层
-│   │   ├── database.ts          # IndexedDB 初始化
-│   │   └── artworkRepo.ts       # 作品 CRUD
-│   ├── types/                   # TypeScript 类型
+/workspace
+├── server/                    # Node.js 后端
+│   ├── index.ts
+│   ├── routes/
+│   │   ├── cli.ts
+│   │   ├── games.ts
+│   │   ├── memes.ts
+│   │   ├── skills.ts
+│   │   └── scrape.ts
+│   ├── services/
+│   │   ├── cliService.ts
+│   │   ├── scrapeService.ts
+│   │   └── dataService.ts
+│   ├── data/
+│   │   ├── games.json
+│   │   ├── memes.json
+│   │   └── skills.json
+│   └── tsconfig.json
+├── src/                       # React 前端
+│   ├── components/
+│   │   ├── layout/
+│   │   │   ├── Sidebar.tsx
+│   │   │   ├── TopBar.tsx
+│   │   │   └── PageShell.tsx
+│   │   ├── terminal/
+│   │   │   ├── TerminalView.tsx
+│   │   │   ├── CliTabs.tsx
+│   │   │   ├── CommandInput.tsx
+│   │   │   └── OutputPane.tsx
+│   │   ├── cards/
+│   │   │   ├── SkillCard.tsx
+│   │   │   ├── GameCard.tsx
+│   │   │   ├── MemeCard.tsx
+│   │   │   └── StatCard.tsx
+│   │   └── common/
+│   │       ├── NeonButton.tsx
+│   │       ├── GlowCard.tsx
+│   │       └── ProgressBar.tsx
+│   ├── pages/
+│   │   ├── Home.tsx
+│   │   ├── Terminal.tsx
+│   │   ├── Skills.tsx
+│   │   ├── Games.tsx
+│     │   ├── Memes.tsx
+│   │   └── Scraper.tsx
+│   ├── store/
+│   │   └── useAppStore.ts
+│   ├── api/
+│   │   └── client.ts
+│   ├── types/
 │   │   └── index.ts
-│   ├── utils/                   # 工具函数
-│   │   ├── colors.ts            # 拼豆色卡
-│   │   └── geometry.ts          # 几何计算
 │   ├── App.tsx
 │   ├── main.tsx
 │   └── index.css
 ├── index.html
 ├── package.json
-├── tsconfig.json
 ├── vite.config.ts
-└── tailwind.config.js
+├── tailwind.config.js
+├── postcss.config.js
+└── tsconfig.json
 ```

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "s01",
+    "name": "智能代码补全",
+    "cli": "qwen",
+    "icon": "Code2",
+    "color": "green",
+    "desc": "基于上下文的智能代码补全，支持多语言、跨文件理解。",
+    "command": "qwen code complete --file {file} --line {line}",
+    "calls": 1280
+  },
+  {
+    "id": "s02",
+    "name": "Bug 自动定位",
+    "cli": "qwen",
+    "icon": "Bug",
+    "color": "pink",
+    "desc": "扫描代码缺陷，定位根因并给出修复建议与 diff。",
+    "command": "qwen debug --repo {repo} --trace {trace}",
+    "calls": 892
+  },
+  {
+    "id": "s03",
+    "name": "代码智能重构",
+    "cli": "trae",
+    "icon": "Wrench",
+    "color": "cyan",
+    "desc": "识别坏味道代码，自动建议并执行重构方案。",
+    "command": "trae refactor --smell all --apply",
+    "calls": 645
+  },
+  {
+    "id": "s04",
+    "name": "单元测试生成",
+    "cli": "qoder",
+    "icon": "FlaskConical",
+    "color": "violet",
+    "desc": "为指定函数/模块自动生成覆盖率 >80% 的单元测试。",
+    "command": "qoder test gen --target {target} --coverage 80",
+    "calls": 1102
+  },
+  {
+    "id": "s05",
+    "name": "API 文档生成",
+    "cli": "trae",
+    "icon": "FileText",
+    "color": "green",
+    "desc": "扫描路由/接口签名，自动生成 OpenAPI 文档与示例。",
+    "command": "trae docs api --format openapi --out docs/openapi.yaml",
+    "calls": 521
+  },
+  {
+    "id": "s06",
+    "name": "AI 代码审查",
+    "cli": "qwen",
+    "icon": "GitPullRequest",
+    "color": "cyan",
+    "desc": "对 PR / Commit 进行风格、安全、性能多维度审查。",
+    "command": "qwen review --pr {pr} --rules style,security,perf",
+    "calls": 768
+  },
+  {
+    "id": "s07",
+    "name": "性能瓶颈分析",
+    "cli": "qoder",
+    "icon": "Gauge",
+    "color": "orange",
+    "desc": "分析运行时性能数据，定位 CPU/内存瓶颈并给优化方案。",
+    "command": "qoder perf analyze --profile {profile}",
+    "calls": 412
+  },
+  {
+    "id": "s08",
+    "name": "SQL 查询优化",
+    "cli": "qwen",
+    "icon": "Database",
+    "color": "violet",
+    "desc": "解析执行计划，建议索引、改写 SQL，提升查询效率。",
+    "command": "qwen sql optimize --query {query} --explain",
+    "calls": 388
+  },
+  {
+    "id": "s09",
+    "name": "RESTful API 设计",
+    "cli": "trae",
+    "icon": "Network",
+    "color": "green",
+    "desc": "根据需求描述生成符合 REST 规范的接口设计与示例代码。",
+    "command": "trae api design --spec {spec} --style rest",
+    "calls": 296
+  },
+  {
+    "id": "s10",
+    "name": "多语言注释翻译",
+    "cli": "qwen",
+    "icon": "Languages",
+    "color": "cyan",
+    "desc": "将代码注释批量翻译为指定语言，保持术语一致性。",
+    "command": "qwen i18n comments --to zh --src {src}",
+    "calls": 534
+  },
+  {
+    "id": "s11",
+    "name": "依赖分析升级",
+    "cli": "qoder",
+    "icon": "Package",
+    "color": "pink",
+    "desc": "扫描项目依赖，识别过期/有漏洞版本，给出升级建议。",
+    "command": "qoden deps audit --fix --major",
+    "calls": 263
+  },
+  {
+    "id": "s12",
+    "name": "代码安全审计",
+    "cli": "trae",
+    "icon": "ShieldCheck",
+    "color": "orange",
+    "desc": "扫描 OWASP Top 10 漏洞，输出详细报告与修复优先级。",
+    "command": "trae security audit --owasp top10 --report html",
+    "calls": 198
+  },
+  {
+    "id": "s13",
+    "name": "算法实现生成",
+    "cli": "qwen",
+    "icon": "Binary",
+    "color": "green",
+    "desc": "根据算法描述/伪代码生成多语言实现与复杂度分析。",
+    "command": "qwen algo gen --desc {desc} --lang python,ts",
+    "calls": 487
+  },
+  {
+    "id": "s14",
+    "name": "项目脚手架生成",
+    "cli": "qoder",
+    "icon": "Layers",
+    "color": "violet",
+    "desc": "根据模板快速生成项目骨架，含 CI/CD、测试、文档配置。",
+    "command": "qoder scaffold --template react-express-ts --name {name}",
+    "calls": 612
+  },
+  {
+    "id": "s15",
+    "name": "Git 提交生成",
+    "cli": "trae",
+    "icon": "GitCommitHorizontal",
+    "color": "cyan",
+    "desc": "分析 diff 自动生成符合 Conventional Commits 规范的提交信息。",
+    "command": "trae git commit --conventional --emoji",
+    "calls": 905
+  }
+]
