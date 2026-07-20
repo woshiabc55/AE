@@ -4,198 +4,172 @@
 flowchart TD
     subgraph "前端层 (React + Vite)"
         "UI[页面组件]" --> "Store[Zustand 状态管理]"
-        "Store" --> "Engine[创作引擎核心]"
+        "Store" --> "Audio[音频引擎]"
+        "Store" --> "Scene[3D 场景管理]"
     end
-    subgraph "创作引擎层"
-        "Engine" --> "Draw[半面绘制模块]"
-        "Engine" --> "Grid[拼豆网格模块]"
-        "Engine" --> "Rig[骨架绑定模块]"
-        "Engine" --> "Anim[动画插值模块]"
+    subgraph "3D 渲染层"
+        "Scene" --> "Piano3D[3D 钢琴组件]"
+        "Scene" --> "Particles[粒子律动系统]"
+        "Scene" --> "PostFX[后处理效果]"
     end
-    subgraph "数据层"
-        "Store" --> "DB[IndexedDB 存储模块]"
-        "DB" --> "IDB[(IndexedDB)]"
+    subgraph "音频处理层"
+        "Audio" --> "Synth[钢琴合成器]"
+        "Audio" --> "Player[音频播放器]"
+        "Audio" --> "Analyzer[频谱分析器]"
+        "Audio" --> "EQ[均衡器模块]"
+        "Audio" --> "Mixer[混音模块]"
     end
     subgraph "渲染层"
-        "Engine" --> "Canvas[Canvas 2D 渲染器]"
+        "ThreeJS[Three.js / R3F]" --> "Canvas[WebGL Canvas]"
     end
 ```
 
 ## 2. 技术说明
 
 - **前端框架**：React@18 + TypeScript + Vite@5
-- **样式方案**：TailwindCSS@3 + CSS Variables（主题色管理）
-- **状态管理**：Zustand（轻量、无 boilerplate）
-- **渲染方案**：原生 Canvas 2D API（拼豆网格 + 骨架绘制 + 动画帧渲染）
-- **数据库**：IndexedDB（通过 `idb` 库封装，支持图案 + 骨架 + 关键帧持久化）
-- **初始化工具**：`npm create vite@latest` React + TS 模板
-- **后端**：无（纯前端应用，数据全部存浏览器）
+- **样式方案**：TailwindCSS@3 + CSS Variables（霓虹主题色管理）
+- **状态管理**：Zustand（音频状态、UI 面板状态、粒子模式）
+- **3D 渲染**：@react-three/fiber + @react-three/drei + @react-three/postprocessing
+- **音频处理**：Web Audio API（OscillatorNode 合成、AudioContext 分析、BiquadFilterNode EQ）
+- **后处理**：Bloom 辉光效果（UnrealBloomPass）
+- **初始化工具**：`npm init vite-init@latest` React + TS 模板
+- **后端**：无（纯前端应用）
 
 ## 3. 路由定义
 
 | 路由 | 用途 |
 |------|------|
-| `/` | 创作工作台（默认进入，含绘制/骨架/动画三模式切换） |
-| `/gallery` | 存档管理面板（作品列表、导入导出） |
+| `/` | 主界面（3D 场景 + 钢琴 + 粒子 + 播放控制 + 面板） |
 
-## 4. API 定义
+## 4. 核心模块定义
 
-无后端 API。所有数据通过 IndexedDB 本地存取，封装为 `db` 模块：
+### 4.1 音频引擎模块
 
 ```typescript
-// 数据库接口定义
-interface ArtworkRecord {
-  id: string;              // UUID
-  name: string;            // 作品名称
-  thumbnail: string;       // Base64 缩略图
-  gridSize: number;        // 拼豆网格尺寸 (如 32 表示 32×32)
-  pixels: PixelCell[];     // 拼豆格子数据 [{x, y, color}]
-  skeleton: SkeletonData;  // 骨架数据
-  keyframes: Keyframe[];   // 关键帧数组
-  createdAt: number;
-  updatedAt: number;
+// 音频上下文管理
+interface AudioEngineState {
+  audioContext: AudioContext | null;
+  masterGain: GainNode;
+  analyzer: AnalyserNode;
+  eqNodes: BiquadFilterNode[];  // 5段EQ
+  pianoGain: GainNode;
+  audioPlayerGain: GainNode;
 }
 
-interface PixelCell {
-  x: number;
-  y: number;
-  color: string;  // hex 格式
+// 钢琴合成器
+interface PianoSynth {
+  playNote(note: number, velocity: number): void;
+  releaseNote(note: number): void;
+  setWaveform(type: OscillatorType): void;
 }
 
-interface SkeletonData {
-  joints: Joint[];      // 关节节点
-  bones: Bone[];        // 骨骼连接
+// EQ 配置
+interface EQConfig {
+  low: number;       // 60Hz ±12dB
+  lowMid: number;    // 250Hz ±12dB
+  mid: number;       // 1kHz ±12dB
+  highMid: number;   // 4kHz ±12dB
+  high: number;      // 8kHz ±12dB
+}
+```
+
+### 4.2 3D 场景模块
+
+```typescript
+// 钢琴键数据
+interface PianoKey {
+  note: number;        // MIDI 音符编号
+  isBlack: boolean;
+  label: string;       // 显示标签如 "C4"
+  position: [number, number, number];
+  width: number;
+  height: number;
 }
 
-interface Joint {
-  id: string;
-  x: number;            // 网格坐标
-  y: number;
-  name: string;
-  parentBoneId?: string;
+// 粒子系统配置
+interface ParticleConfig {
+  mode: 'nebula' | 'wave' | 'spiral' | 'pulse';
+  count: number;
+  spread: number;
+  speed: number;
+  colorBase: [number, number, number];
 }
 
-interface Bone {
-  id: string;
-  fromJointId: string;
-  toJointId: string;
-  influencedCells: number[]; // 受影响格子索引
+// 频谱数据
+interface SpectrumData {
+  frequencies: Uint8Array;
+  lowEnergy: number;
+  midEnergy: number;
+  highEnergy: number;
 }
+```
 
-interface Keyframe {
-  id: string;
-  time: number;          // 0~1 归一化时间
-  jointPositions: Record<string, {x: number; y: number}>;
+### 4.3 状态管理
+
+```typescript
+interface AppStore {
+  // 音频状态
+  isPlaying: boolean;
+  volume: number;
+  pianoVolume: number;
+  audioPlayerVolume: number;
+  
+  // EQ 状态
+  eqConfig: EQConfig;
+  
+  // 粒子状态
+  particleMode: 'nebula' | 'wave' | 'spiral' | 'pulse';
+  
+  // UI 状态
+  showEQPanel: boolean;
+  showMixerPanel: boolean;
+  
+  // 频谱数据（实时更新）
+  spectrumData: SpectrumData | null;
 }
 ```
 
 ## 5. 服务器架构图
 
-无后端服务，跳过。
+无后端服务，纯前端单页应用。
 
 ## 6. 数据模型
 
-### 6.1 数据模型定义
+本项目不涉及持久化数据存储，所有状态为运行时内存状态。
 
-```mermaid
-erDiagram
-    Artwork ||--o{ PixelCell : contains
-    Artwork ||--|| SkeletonData : has
-    Artwork ||--o{ Keyframe : has
-    SkeletonData ||--o{ Joint : contains
-    SkeletonData ||--o{ Bone : contains
-    Bone }o--|| Joint : "from"
-    Bone }o--|| Joint : "to"
-    Keyframe ||--o{ JointPosition : stores
-
-    Artwork {
-        string id PK
-        string name
-        string thumbnail
-        number gridSize
-        number createdAt
-        number updatedAt
-    }
-    PixelCell {
-        number x
-        number y
-        string color
-    }
-    Joint {
-        string id PK
-        number x
-        number y
-        string name
-    }
-    Bone {
-        string id PK
-        string fromJointId FK
-        string toJointId FK
-    }
-    Keyframe {
-        string id PK
-        number time
-    }
-```
-
-### 6.2 数据定义语言（IndexedDB Schema）
-
-```javascript
-// IndexedDB 数据库结构
-db = {
-  name: "PerlerBeadStudio",
-  version: 1,
-  stores: {
-    artworks: {
-      keyPath: "id",
-      indexes: [
-        { name: "by_updatedAt", keyPath: "updatedAt" },
-        { name: "by_name", keyPath: "name" }
-      ]
-    }
-  }
-}
-```
-
-## 7. 项目目录结构（整理框架）
+## 7. 项目目录结构
 
 ```
-perler-bead-studio/
+particle-piano/
 ├── src/
-│   ├── components/              # UI 组件层
-│   │   ├── Workspace/           # 创作工作台
-│   │   │   ├── CanvasPanel.tsx       # 画布主面板
-│   │   │   ├── Toolbar.tsx           # 工具栏
-│   │   │   ├── Palette.tsx           # 调色板
-│   │   │   └── ModeSwitcher.tsx      # 模式切换
-│   │   ├── Skeleton/            # 骨架绑定面板
-│   │   │   ├── JointEditor.tsx       # 关节编辑器
-│   │   │   └── BoneConnector.tsx     # 骨骼连接器
-│   │   ├── Animation/           # 动画面板
-│   │   │   ├── Timeline.tsx          # 时间轴
-│   │   │   └── PlaybackControls.tsx  # 播放控制
-│   │   ├── Gallery/             # 存档管理
-│   │   │   ├── ArtworkList.tsx       # 作品列表
-│   │   │   └── ArtworkCard.tsx       # 作品卡片
-│   │   └── common/              # 通用组件
-│   ├── engine/                  # 创作引擎核心层
-│   │   ├── DrawingEngine.ts     # 半面绘制 + 镜像
-│   │   ├── GridEngine.ts        # 拼豆网格化
-│   │   ├── SkeletonEngine.ts    # 骨架绑定与变形
-│   │   ├── AnimationEngine.ts   # 关键帧插值
-│   │   └── Renderer.ts          # Canvas 渲染器
-│   ├── store/                   # 状态管理层
-│   │   ├── useArtworkStore.ts   # 作品状态
-│   │   ├── useToolStore.ts      # 工具状态
-│   │   └── useUIStore.ts        # UI 状态
-│   ├── db/                      # 数据持久化层
-│   │   ├── database.ts          # IndexedDB 初始化
-│   │   └── artworkRepo.ts       # 作品 CRUD
-│   ├── types/                   # TypeScript 类型
+│   ├── components/
+│   │   ├── Piano3D/              # 3D 钢琴组件
+│   │   │   ├── Piano3D.tsx            # 钢琴主组件
+│   │   │   ├── WhiteKey.tsx           # 白键组件
+│   │   │   └── BlackKey.tsx           # 黑键组件
+│   │   ├── Particles/            # 粒子系统
+│   │   │   ├── ParticleField.tsx      # 粒子场主组件
+│   │   │   └── ParticleShaders.ts     # 粒子着色器
+│   │   ├── AudioControls/        # 播放控制
+│   │   │   ├── PlaybackBar.tsx        # 播放控制栏
+│   │   │   └── FileLoader.tsx         # 文件加载器
+│   │   ├── EQPanel/              # EQ 调频面板
+│   │   │   ├── EQPanel.tsx            # EQ 面板主组件
+│   │   │   └── EQSlider.tsx           # EQ 滑块
+│   │   ├── MixerPanel/           # 混音面板
+│   │   │   └── MixerPanel.tsx         # 混音面板
+│   │   └── UI/                   # 通用 UI
+│   │       ├── Panel.tsx               # 滑出面板容器
+│   │       └── SpectrumVisualizer.tsx  # 频谱可视化
+│   ├── audio/                    # 音频引擎
+│   │   ├── AudioEngine.ts             # 音频引擎核心
+│   │   ├── PianoSynth.ts              # 钢琴合成器
+│   │   ├── AudioPlayer.ts             # 音频播放器
+│   │   └── EQModule.ts                # 均衡器模块
+│   ├── store/                    # 状态管理
+│   │   └── useAppStore.ts             # 全局状态
+│   ├── types/                    # 类型定义
 │   │   └── index.ts
-│   ├── utils/                   # 工具函数
-│   │   ├── colors.ts            # 拼豆色卡
-│   │   └── geometry.ts          # 几何计算
 │   ├── App.tsx
 │   ├── main.tsx
 │   └── index.css
