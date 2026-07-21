@@ -1,0 +1,22 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, 'src'),
+      '@engine': path.resolve(__dirname, 'src/engine'),
+      '@data': path.resolve(__dirname, 'src/data'),
+    },
+  },
+  build: {
+    target: 'es2020',
+    chunkSizeWarningLimit: 1500,
+  },
+  test: {
+    environment: 'node',
+    globals: true,
+  },
+} as any);
