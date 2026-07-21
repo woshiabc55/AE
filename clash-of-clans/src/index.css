@@ -1,0 +1,60 @@
+@import url('https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "Quicksand", system-ui, sans-serif;
+  line-height: 1.5;
+  color-scheme: dark;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #1c2b14;
+  color: #f3e3c3;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 font-body font-semibold text-sm
+           transition-all duration-150 active:translate-y-0.5 select-none;
+  }
+  .btn-wood {
+    @apply btn bg-wood text-parchment shadow-wood hover:bg-wood-light border border-wood-dark/60;
+  }
+  .btn-gold {
+    @apply btn bg-gold text-wood-dark shadow-wood hover:brightness-105 border border-wood-dark/40;
+  }
+  .btn-danger {
+    @apply btn bg-red-700 text-parchment shadow-wood hover:bg-red-600 border border-red-900/60;
+  }
+  .btn-ghost {
+    @apply btn bg-black/30 text-parchment hover:bg-black/50 border border-white/10 backdrop-blur;
+  }
+  .panel {
+    @apply rounded-2xl bg-[#2a1d10]/90 backdrop-blur-md border-2 border-wood-dark/70 shadow-panel;
+  }
+  .hud-chip {
+    @apply flex items-center gap-1.5 rounded-full px-3 py-1 font-body font-semibold text-sm
+           bg-black/40 border border-white/10 backdrop-blur;
+  }
+  .field {
+    @apply w-full rounded-xl bg-black/30 border border-wood-dark/60 px-3 py-2.5 text-parchment
+           placeholder:text-parchment/40 focus:outline-none focus:ring-2 focus:ring-gold/60;
+  }
+}
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,.2); }
+::-webkit-scrollbar-thumb { background: #7a4a23; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #a36a3a; }
