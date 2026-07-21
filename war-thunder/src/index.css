@@ -1,0 +1,149 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: 'Rajdhani', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+  font-weight: 500;
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: #0f1113;
+  color: #e6e8ea;
+}
+
+/* 军事金属面板背景 */
+.bg-hangar {
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(74, 82, 64, 0.15) 0%, transparent 60%),
+    linear-gradient(180deg, #1d2024 0%, #0f1113 100%);
+}
+
+.bg-battlefield {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(60, 70, 50, 0.25) 0%, transparent 70%),
+    linear-gradient(180deg, #2b2f1a 0%, #1a1d12 100%);
+}
+
+/* 金属纹理 */
+.panel-metal {
+  background: linear-gradient(180deg, #3a4046 0%, #2b2f33 50%, #1d2024 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 4px rgba(0,0,0,0.5);
+  border: 1px solid #4a5240;
+}
+
+.panel-rivet {
+  background: linear-gradient(180deg, #2b2f33 0%, #1d2024 100%);
+  border: 1px solid #4a5240;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.05),
+    0 2px 4px rgba(0,0,0,0.5);
+}
+
+/* 铆钉装饰 */
+.rivet-corners::before,
+.rivet-corners::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: radial-gradient(circle, #6b7279 30%, #2b2f33 100%);
+  border-radius: 50%;
+  box-shadow: 0 1px 1px rgba(0,0,0,0.5);
+}
+
+/* 警示条纹 */
+.stripe-warning {
+  background: repeating-linear-gradient(
+    45deg,
+    #e87722,
+    #e87722 10px,
+    #1d2024 10px,
+    #1d2024 20px
+  );
+}
+
+/* 扫描线效果 */
+.scanline {
+  position: relative;
+  overflow: hidden;
+}
+.scanline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(46, 134, 222, 0.6), transparent);
+  animation: scan 3s linear infinite;
+}
+@keyframes scan {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(100vh); }
+}
+
+/* 按钮金属感 */
+.btn-metal {
+  background: linear-gradient(180deg, #4a5240 0%, #363d30 100%);
+  border: 1px solid #5e6850;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 0 rgba(0,0,0,0.5);
+  transition: all 0.1s;
+}
+.btn-metal:hover {
+  background: linear-gradient(180deg, #5e6850 0%, #4a5240 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 3px 0 rgba(0,0,0,0.5);
+}
+.btn-metal:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);
+}
+
+.btn-metal:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-danger {
+  background: linear-gradient(180deg, #c0392b 0%, #8e2a20 100%);
+  border: 1px solid #d44536;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 0 rgba(0,0,0,0.5);
+}
+.btn-danger:hover {
+  background: linear-gradient(180deg, #d44536 0%, #a32f25 100%);
+}
+
+/* 字体类 */
+.font-display { font-family: 'Oswald', sans-serif; }
+.font-body { font-family: 'Rajdhani', sans-serif; }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #1d2024; }
+::-webkit-scrollbar-thumb { background: #4a5240; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #5e6850; }
+
+/* 网格背景 */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(74, 82, 64, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(74, 82, 64, 0.1) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* 文字阴影 */
+.text-glow {
+  text-shadow: 0 0 8px currentColor;
+}
+
+/* canvas 抗锯齿关闭（像素感） */
+canvas { image-rendering: pixelated; }
