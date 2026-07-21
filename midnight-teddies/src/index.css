@@ -1,0 +1,150 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "Noto Sans SC", system-ui, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: #050507;
+  color: #e8e8ee;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ===== CRT / 监控画面效果 ===== */
+.crt-screen {
+  position: relative;
+  overflow: hidden;
+  background: #050507;
+}
+.crt-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.25) 3px,
+    rgba(0, 0, 0, 0.25) 4px
+  );
+  pointer-events: none;
+  z-index: 30;
+}
+.crt-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  pointer-events: none;
+  z-index: 31;
+}
+
+.scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22%;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.06) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 32;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 180px 40px rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* ===== 噪点纹理 ===== */
+.noise-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  opacity: 0.12;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ===== 血迹纹理按钮 ===== */
+.btn-horror {
+  position: relative;
+  border: 1px solid rgba(196, 30, 58, 0.5);
+  background: linear-gradient(180deg, rgba(20, 8, 12, 0.9), rgba(8, 4, 6, 0.95));
+  color: #ffb627;
+  letter-spacing: 0.08em;
+  transition: all 0.18s ease;
+}
+.btn-horror:hover {
+  border-color: #c41e3a;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(60, 12, 20, 0.9), rgba(30, 4, 8, 0.95));
+  box-shadow: 0 0 24px rgba(196, 30, 58, 0.35), inset 0 0 12px rgba(196, 30, 58, 0.2);
+}
+.btn-horror:active {
+  transform: translateY(1px);
+}
+
+/* ===== 跳跃惊吓 ===== */
+.jumpscare-flash {
+  animation: jsFlash 0.08s steps(2) infinite;
+}
+@keyframes jsFlash {
+  0% { filter: brightness(1) contrast(1.2) hue-rotate(0deg); transform: scale(1.02) translate(0, 0); }
+  100% { filter: brightness(1.6) contrast(2) hue-rotate(-25deg); transform: scale(1.08) translate(-8px, 4px); }
+}
+
+/* ===== 文字闪烁 ===== */
+.text-flicker {
+  animation: textFlicker 3.5s linear infinite;
+}
+@keyframes textFlicker {
+  0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; text-shadow: 0 0 12px rgba(196, 30, 58, 0.8); }
+  20%, 24%, 55% { opacity: 0.3; text-shadow: none; }
+}
+
+/* ===== 打字机光标 ===== */
+.cursor-blink::after {
+  content: "▮";
+  animation: blink 0.8s steps(2) infinite;
+  color: #ffb627;
+}
+@keyframes blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* ===== 滚动条隐藏 ===== */
+::-webkit-scrollbar { width: 0; height: 0; }
+* { scrollbar-width: none; }
