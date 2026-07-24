@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* 中式暖色调 · 朱红 + 米黄 + 墨黑 + 金 */
+    --background: 40 33% 96%;
+    --foreground: 25 32% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 25 32% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 25 32% 12%;
+    --primary: 5 78% 52%; /* 朱红 vermillion */
+    --primary-foreground: 40 33% 98%;
+    --secondary: 38 60% 88%;
+    --secondary-foreground: 25 32% 15%;
+    --muted: 38 30% 92%;
+    --muted-foreground: 25 15% 40%;
+    --accent: 38 80% 55%; /* 金黄 */
+    --accent-foreground: 25 32% 12%;
+    --destructive: 0 75% 45%;
+    --destructive-foreground: 40 33% 98%;
+    --border: 30 20% 82%;
+    --input: 30 20% 82%;
+    --ring: 5 78% 52%;
+    --radius: 0.25rem;
+  }
+
+  .dark {
+    --background: 220 30% 6%;
+    --foreground: 40 30% 92%;
+    --card: 220 25% 9%;
+    --card-foreground: 40 30% 92%;
+    --popover: 220 25% 9%;
+    --popover-foreground: 40 30% 92%;
+    --primary: 5 78% 55%;
+    --primary-foreground: 40 33% 98%;
+    --secondary: 220 18% 16%;
+    --secondary-foreground: 40 30% 92%;
+    --muted: 220 18% 14%;
+    --muted-foreground: 40 15% 65%;
+    --accent: 38 70% 50%;
+    --accent-foreground: 40 33% 98%;
+    --destructive: 0 62% 40%;
+    --destructive-foreground: 40 33% 98%;
+    --border: 220 18% 18%;
+    --input: 220 18% 18%;
+    --ring: 5 78% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'palt';
+  }
+  .font-serif-cn {
+    font-family: 'Noto Serif SC', 'Songti SC', serif;
+  }
+  .font-display {
+    font-family: 'ZCOOL QingKe HuangYou', 'Noto Serif SC', sans-serif;
+    letter-spacing: 0.02em;
+  }
+}
+
+@layer utilities {
+  /* 报纸纹理 */
+  .paper-grain {
+    background-image:
+      radial-gradient(circle at 25% 35%, hsl(30 30% 80% / 0.4) 0px, transparent 1px),
+      radial-gradient(circle at 75% 65%, hsl(30 30% 80% / 0.3) 0px, transparent 1px),
+      radial-gradient(circle at 50% 50%, hsl(30 30% 80% / 0.2) 0px, transparent 1px);
+    background-size: 7px 7px, 11px 11px, 13px 13px;
+  }
+  /* 朱红印章 */
+  .seal {
+    background: hsl(5 78% 52%);
+    color: hsl(40 33% 98%);
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 900;
+    border-radius: 4px;
+    box-shadow:
+      inset 0 0 0 2px hsl(40 33% 98% / 0.3),
+      0 1px 2px hsl(25 32% 12% / 0.2);
+  }
+  /* 竖排文字 */
+  .vertical-text {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 0.4em;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(30 20% 70%);
+    border-radius: 3px;
+  }
+}
+
+/* 简单入场动画 */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.5s ease-out backwards;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
